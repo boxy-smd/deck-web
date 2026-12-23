@@ -1,8 +1,14 @@
 'use client'
 
 import type { ReactNode, SyntheticEvent } from 'react'
-import { cloneElement, isValidElement } from 'react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { createPortal } from 'react-dom'
 
 type TooltipSide = 'top' | 'right'
@@ -85,21 +91,17 @@ export function ActionTooltip({
   const enhancedChild =
     isValidElement<TooltipTriggerProps>(children) &&
     cloneElement(children, {
-      onMouseEnter: mergeEventHandlers(
-        children.props.onMouseEnter,
-        () => setIsVisible(true),
+      onMouseEnter: mergeEventHandlers(children.props.onMouseEnter, () =>
+        setIsVisible(true),
       ),
-      onMouseLeave: mergeEventHandlers(
-        children.props.onMouseLeave,
-        () => setIsVisible(false),
+      onMouseLeave: mergeEventHandlers(children.props.onMouseLeave, () =>
+        setIsVisible(false),
       ),
-      onFocus: mergeEventHandlers(
-        children.props.onFocus,
-        () => setIsVisible(true),
+      onFocus: mergeEventHandlers(children.props.onFocus, () =>
+        setIsVisible(true),
       ),
-      onBlur: mergeEventHandlers(
-        children.props.onBlur,
-        () => setIsVisible(false),
+      onBlur: mergeEventHandlers(children.props.onBlur, () =>
+        setIsVisible(false),
       ),
     })
 

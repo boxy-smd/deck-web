@@ -61,29 +61,27 @@ export default function Home() {
     data: allPostsData,
     isLoading: isLoadingAll,
     isFetching: isFetchingAll,
-  } =
-    useProjectsControllerFetchPosts({
-      query: {
-        enabled: !filterParams,
-        placeholderData: previousData => previousData,
-      },
-    })
+  } = useProjectsControllerFetchPosts({
+    query: {
+      enabled: !filterParams,
+      placeholderData: previousData => previousData,
+    },
+  })
 
   const {
     data: filteredPostsData,
     isLoading: isLoadingFiltered,
     isFetching: isFetchingFiltered,
-  } =
-    useProjectsControllerFilterPosts({
-      request: {
-        params: new URLSearchParams(filterParams),
-      },
-      query: {
-        enabled: !!filterParams,
-        queryKey: ['/posts/search', filterParams || ''],
-        placeholderData: previousData => previousData,
-      },
-    })
+  } = useProjectsControllerFilterPosts({
+    request: {
+      params: new URLSearchParams(filterParams),
+    },
+    query: {
+      enabled: !!filterParams,
+      queryKey: ['/posts/search', filterParams || ''],
+      placeholderData: previousData => previousData,
+    },
+  })
 
   // Casting because Orval types might miss internal fields like 'comments' etc if used in Post
   const allPosts = allPostsData?.posts as unknown as Post[] | undefined
@@ -144,8 +142,10 @@ export default function Home() {
     applyFiltersOnURL(filters)
   }
 
-  const projectsToDisplay = (projects && handleFilterPostsByTrail(projects)) || []
-  const showInitialSkeleton = isLoadingProjects && projectsToDisplay.length === 0
+  const projectsToDisplay =
+    (projects && handleFilterPostsByTrail(projects)) || []
+  const showInitialSkeleton =
+    isLoadingProjects && projectsToDisplay.length === 0
 
   const postsLeftColumn = projectsToDisplay.filter(
     (_, index) => index % 3 === 0,
@@ -343,7 +343,9 @@ export default function Home() {
         <div
           className={cn(
             'col-span-full hidden grid-cols-1 gap-5 transition-opacity md:grid md:grid-cols-2 lg:grid-cols-3',
-            isFetchingProjects && !showInitialSkeleton ? 'opacity-70' : 'opacity-100',
+            isFetchingProjects && !showInitialSkeleton
+              ? 'opacity-70'
+              : 'opacity-100',
           )}
           aria-busy={isFetchingProjects}
         >

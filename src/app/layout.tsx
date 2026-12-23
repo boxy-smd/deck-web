@@ -56,10 +56,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body
-        className="overflow-x-hidden"
-        suppressHydrationWarning={true}
-      >
+      <body className="overflow-x-hidden" suppressHydrationWarning={true}>
         <NuqsAdapter>
           <QueryProvider>
             <NextAuthSessionProvider>

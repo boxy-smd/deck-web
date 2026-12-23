@@ -1,9 +1,6 @@
 'use client'
 
-import {
-  TextCursor,
-  User2,
-} from 'lucide-react'
+import { TextCursor, User2 } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -57,10 +54,7 @@ export function SearchInputWithFilters() {
     setShowDropdown(Boolean(query.trim()))
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        rootRef.current &&
-        !rootRef.current.contains(event.target as Node)
-      ) {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
         setShowDropdown(false)
       }
     }
@@ -86,7 +80,10 @@ export function SearchInputWithFilters() {
   }
 
   return (
-    <div ref={rootRef} className="relative z-20 flex items-center justify-center">
+    <div
+      ref={rootRef}
+      className="relative z-30 flex items-center justify-center"
+    >
       {activeFilter === 'posts' && (
         <TextCursor
           size={18}
@@ -114,9 +111,7 @@ export function SearchInputWithFilters() {
       />
 
       {showDropdown && (
-        <div
-          className="absolute top-[90%] left-0 z-20 w-full rounded-b-lg border border-slate-300 bg-deck-bg shadow-md"
-        >
+        <div className="absolute top-[90%] left-0 z-20 w-full rounded-b-lg border border-slate-300 bg-deck-bg shadow-md">
           {filters.map(filter => (
             <button
               key={filter.id}

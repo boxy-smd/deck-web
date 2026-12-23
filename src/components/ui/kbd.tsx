@@ -1,10 +1,7 @@
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
-function Kbd({
-  className,
-  ...props
-}: React.ComponentProps<'kbd'>) {
+function Kbd({ className, ...props }: React.ComponentProps<'kbd'>) {
   return (
     <kbd
       className={cn(
@@ -16,10 +13,7 @@ function Kbd({
   )
 }
 
-function KbdGroup({
-  className,
-  ...props
-}: React.ComponentProps<'span'>) {
+function KbdGroup({ className, ...props }: React.ComponentProps<'span'>) {
   return (
     <span
       className={cn('inline-flex items-center gap-1 align-middle', className)}

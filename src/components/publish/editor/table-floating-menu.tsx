@@ -117,7 +117,9 @@ export function TableFloatingMenu({
       className="absolute z-20 flex w-10 flex-col items-center gap-1 rounded-md border border-deck-border bg-white p-1 shadow-md"
       style={{ top: position.top, left: position.left }}
       role="toolbar"
-      onKeyDown={event => handleFloatingMenuKeyboardNavigation(event, 'vertical')}
+      onKeyDown={event =>
+        handleFloatingMenuKeyboardNavigation(event, 'vertical')
+      }
       aria-label="Menu contextual da tabela"
     >
       <ActionTooltip label="Adicionar linha" side="right">

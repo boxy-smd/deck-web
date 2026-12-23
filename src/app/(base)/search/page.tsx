@@ -24,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTagsDependencies } from '@/contexts/hooks/use-tags-dependencies'
 import type { Post } from '@/entities/project'
+import type { Trail } from '@/entities/trail'
 import {
   useProjectsControllerFetchPosts,
   useProjectsControllerFilterPosts,
@@ -107,7 +108,10 @@ function ProjectColumn({ isLoading, projects, header }: ProjectColumnProps) {
       {header}
       {isLoading
         ? [1, 2, 3].map(skeleton => (
-            <Skeleton key={skeleton} className="h-[495px] w-full max-w-[332px]" />
+            <Skeleton
+              key={skeleton}
+              className="h-[495px] w-full max-w-[332px]"
+            />
           ))
         : projects.map(project => (
             <Link
@@ -133,7 +137,7 @@ function ProjectColumn({ isLoading, projects, header }: ProjectColumnProps) {
   )
 }
 
-function useSearchFilters() {
+function useSearchFilters(trails: Trail[]) {
   const [searchQuery] = useQueryState('q', parseAsString.withDefault(''))
   const [searchType] = useQueryState('type', parseAsString.withDefault('posts'))
 
@@ -169,9 +173,10 @@ function useSearchFilters() {
     apiParams.append('subjectId', subjectId)
   }
 
-  if (selectedTrails) {
-    for (const t of selectedTrails) {
-      apiParams.append('trails', t)
+  // The URL keeps the trail names, but the API filters by id
+  for (const trail of trails) {
+    if (selectedTrails.includes(trail.name)) {
+      apiParams.append('trailsIds', trail.id)
     }
   }
 
@@ -217,58 +222,59 @@ function SearchContent() {
     setSemester,
     setPublishedYear,
     setSubjectId,
-  } = useSearchFilters()
+  } = useSearchFilters(trails.data)
+
+  // Without the trails there are no ids to filter by yet
+  const isWaitingForTrails =
+    selectedTrails.length > 0 && trails.data.length === 0 && !trails.error
 
   const {
     data: allPostsData,
     isLoading: isLoadingAll,
     isFetching: isFetchingAll,
-  } =
-    useProjectsControllerFetchPosts({
-      query: {
-        enabled:
-          searchType === 'posts' &&
-          !searchQuery &&
-          selectedTrails.length === 0 &&
-          !semester &&
-          !publishedYear &&
-          !subjectId,
-        placeholderData: previousData => previousData,
-      },
-    })
+  } = useProjectsControllerFetchPosts({
+    query: {
+      enabled:
+        searchType === 'posts' &&
+        !searchQuery &&
+        selectedTrails.length === 0 &&
+        !semester &&
+        !publishedYear &&
+        !subjectId,
+      placeholderData: previousData => previousData,
+    },
+  })
 
   const {
     data: searchPostsData,
     isLoading: isLoadingSearch,
     isFetching: isFetchingSearch,
-  } =
-    useProjectsControllerFilterPosts({
-      request: {
-        params: apiParams,
-      },
-      query: {
-        enabled: searchType === 'posts' && isFiltering,
-        queryKey: ['/posts/search', apiParams.toString()],
-        placeholderData: previousData => previousData,
-      },
-    })
+  } = useProjectsControllerFilterPosts({
+    request: {
+      params: apiParams,
+    },
+    query: {
+      enabled: searchType === 'posts' && isFiltering && !isWaitingForTrails,
+      queryKey: ['/posts/search', apiParams.toString()],
+      placeholderData: previousData => previousData,
+    },
+  })
 
   const {
     data: studentsData,
     isLoading: isLoadingStudents,
     isFetching: isFetchingStudents,
-  } =
-    useUsersControllerFetchStudents(
-      {
-        name: searchQuery,
+  } = useUsersControllerFetchStudents(
+    {
+      name: searchQuery,
+    },
+    {
+      query: {
+        enabled: searchType === 'students',
+        placeholderData: previousData => previousData,
       },
-      {
-        query: {
-          enabled: searchType === 'students',
-          placeholderData: previousData => previousData,
-        },
-      },
-    )
+    },
+  )
 
   // Casting and extracting lists using mappers
   const allPosts = allPostsData?.posts?.map(mapProjectSummaryDtoToPost)
@@ -278,7 +284,9 @@ function SearchContent() {
   const students = studentsData?.users?.map(mapUserSummaryDtoToStudent)
 
   const projects = isFiltering ? searchPostsList : allPosts
-  const isLoadingProjects = isFiltering ? isLoadingSearch : isLoadingAll
+  const isLoadingProjects = isFiltering
+    ? isLoadingSearch || isWaitingForTrails
+    : isLoadingAll
   const isFetchingProjects = isFiltering ? isFetchingSearch : isFetchingAll
 
   function toggleTrail(trailId: string) {
@@ -373,11 +381,15 @@ function SearchContent() {
     <div
       className={cn(
         'grid w-full max-w-[1036px] grid-cols-1 gap-5 px-3 py-4 transition-opacity md:grid-cols-2 md:py-5 lg:grid-cols-3 lg:px-0',
-        searchType === 'posts' && isFetchingProjects && !showInitialProjectsSkeleton
+        searchType === 'posts' &&
+          isFetchingProjects &&
+          !showInitialProjectsSkeleton
           ? 'opacity-70'
           : 'opacity-100',
       )}
-      aria-busy={searchType === 'posts' ? isFetchingProjects : isFetchingStudents}
+      aria-busy={
+        searchType === 'posts' ? isFetchingProjects : isFetchingStudents
+      }
     >
       {searchType === 'posts' && (
         <>
@@ -415,12 +427,12 @@ function SearchContent() {
           </div>
 
           {searchType === 'posts' && !isLoadingProjects && !hasProjects && (
-              <div className="col-span-full flex justify-center px-2 py-8">
-                <p className="text-center text-base text-slate-500 md:text-lg">
-                  Nenhum projeto encontrado com os filtros aplicados.
-                </p>
-              </div>
-            )}
+            <div className="col-span-full flex justify-center px-2 py-8">
+              <p className="text-center text-base text-slate-500 md:text-lg">
+                Nenhum projeto encontrado com os filtros aplicados.
+              </p>
+            </div>
+          )}
 
           {shouldRenderPostColumns && (
             <>
@@ -457,40 +469,42 @@ function SearchContent() {
         <div
           className={cn(
             'col-span-full flex flex-col gap-4 pt-4 transition-opacity md:gap-5 md:pt-5',
-            isFetchingStudents && !isLoadingStudents ? 'opacity-70' : 'opacity-100',
+            isFetchingStudents && !isLoadingStudents
+              ? 'opacity-70'
+              : 'opacity-100',
           )}
           aria-busy={isFetchingStudents}
         >
-          {isLoadingStudents && !hasStudents
-            ? [1, 2, 3].map(skeleton => (
-                <Skeleton
-                  key={skeleton}
-                  className="h-[140px] w-full rounded-xl"
-                />
-              ))
-            : hasStudents
-              ? studentsToDisplay.map(student => (
-                  <Link
-                    href={`/projects/profile/${student.username}`}
-                    key={student.id}
-                    className="w-full"
-                  >
-                    <StudentCard {...student} />
-                  </Link>
-                ))
-              : (
-                  <div className="flex justify-center px-2 py-8">
-                    <p className="text-center text-base text-slate-500 md:text-lg">
-                      Nenhum perfil encontrado para sua busca.
-                    </p>
-                  </div>
-                )}
+          {isLoadingStudents && !hasStudents ? (
+            [1, 2, 3].map(skeleton => (
+              <Skeleton
+                key={skeleton}
+                className="h-[140px] w-full rounded-xl"
+              />
+            ))
+          ) : hasStudents ? (
+            studentsToDisplay.map(student => (
+              <Link
+                href={`/profile/${student.username}`}
+                key={student.id}
+                className="w-full"
+              >
+                <StudentCard {...student} />
+              </Link>
+            ))
+          ) : (
+            <div className="flex justify-center px-2 py-8">
+              <p className="text-center text-base text-slate-500 md:text-lg">
+                Nenhum perfil encontrado para sua busca.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
       {showScrollToTop && (
         <button
-            onClick={handleScrollToTop}
+          onClick={handleScrollToTop}
           className="fixed right-4 bottom-6 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-deck-bg-button text-deck-darkest hover:bg-deck-bg-hover lg:right-10 lg:bottom-10 lg:h-10 lg:w-10"
           type="button"
         >
@@ -499,11 +513,10 @@ function SearchContent() {
       )}
 
       {searchType === 'posts' && (
-        <div
-          className="sr-only"
-          aria-live="polite"
-        >
-          {isFetchingProjects ? 'Atualizando resultados...' : 'Resultados atualizados.'}
+        <div className="sr-only" aria-live="polite">
+          {isFetchingProjects
+            ? 'Atualizando resultados...'
+            : 'Resultados atualizados.'}
         </div>
       )}
     </div>

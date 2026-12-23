@@ -38,7 +38,9 @@ export function RichTextImageNodeView({
         return
       }
 
-      const editorRoot = imageWrapper.closest('.ProseMirror') as HTMLElement | null
+      const editorRoot = imageWrapper.closest(
+        '.ProseMirror',
+      ) as HTMLElement | null
       if (!editorRoot) {
         return
       }
@@ -71,8 +73,10 @@ export function RichTextImageNodeView({
         ref={wrapperRef}
         style={{
           width: `${widthPercent}%`,
-          marginLeft: align === 'right' ? 'auto' : align === 'center' ? 'auto' : 0,
-          marginRight: align === 'left' ? 'auto' : align === 'center' ? 'auto' : 0,
+          marginLeft:
+            align === 'right' ? 'auto' : align === 'center' ? 'auto' : 0,
+          marginRight:
+            align === 'left' ? 'auto' : align === 'center' ? 'auto' : 0,
         }}
         className="group relative"
       >
