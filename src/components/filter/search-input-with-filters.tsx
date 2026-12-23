@@ -82,7 +82,7 @@ export function SearchInputWithFilters() {
   return (
     <div
       ref={rootRef}
-      className="relative z-20 flex items-center justify-center"
+      className="relative z-30 flex items-center justify-center"
     >
       {activeFilter === 'posts' && (
         <TextCursor
