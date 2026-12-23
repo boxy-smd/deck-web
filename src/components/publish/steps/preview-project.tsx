@@ -44,7 +44,8 @@ export function PreviewProjectStep({
   onDismissRequestError,
 }: PreviewProjectStepProps) {
   const { trails } = useTagsDependencies()
-  const { setValue, getValues, watch } = useFormContext<CreateProjectFormSchema>()
+  const { setValue, getValues, watch } =
+    useFormContext<CreateProjectFormSchema>()
 
   const selectedTrails = trails.data?.filter(trail =>
     getValues('trailsIds')?.includes(trail.id),

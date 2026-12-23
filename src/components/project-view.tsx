@@ -35,8 +35,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from './ui/dialog'
-import { Input } from './ui/input'
 import { InlineErrorNotice } from './ui/inline-error-notice'
+import { Input } from './ui/input'
 import { Skeleton } from './ui/skeleton'
 
 type CachedProject = {
@@ -159,26 +159,26 @@ export function ProjectView({ id }: { id: string }) {
           queryClient.setQueryData<CachedProject | undefined>(
             projectQueryKey,
             current => {
-            if (!current) {
-              return current
-            }
+              if (!current) {
+                return current
+              }
 
-            const optimisticComment = {
-              id: `temp-${Date.now()}`,
-              content,
-              createdAt: new Date().toISOString(),
-              author: {
-                id: currentStudent.id,
-                name: currentStudent.name,
-                username: currentStudent.username,
-                profileUrl: currentStudent.profileUrl,
-              },
-            }
+              const optimisticComment = {
+                id: `temp-${Date.now()}`,
+                content,
+                createdAt: new Date().toISOString(),
+                author: {
+                  id: currentStudent.id,
+                  name: currentStudent.name,
+                  username: currentStudent.username,
+                  profileUrl: currentStudent.profileUrl,
+                },
+              }
 
-            return {
-              ...current,
-              comments: [...(current.comments || []), optimisticComment],
-            }
+              return {
+                ...current,
+                comments: [...(current.comments || []), optimisticComment],
+              }
             },
           )
         }
@@ -498,7 +498,7 @@ export function ProjectView({ id }: { id: string }) {
                     ? 'Enviando denúncia...'
                     : deleteCommentMutation.isPending
                       ? 'Excluindo comentário...'
-                  : ''}
+                      : ''}
               </div>
               {actionError && (
                 <InlineErrorNotice
@@ -557,7 +557,10 @@ export function ProjectView({ id }: { id: string }) {
                   ))
                 : project.comments?.length > 0 &&
                   project.comments.map(comment => (
-                    <div key={comment.id} className="flex items-start justify-between gap-3 pt-8 md:pt-10">
+                    <div
+                      key={comment.id}
+                      className="flex items-start justify-between gap-3 pt-8 md:pt-10"
+                    >
                       <div className="flex min-w-0 gap-4 md:gap-6">
                         {comment.author.profileUrl ? (
                           <Image
@@ -578,7 +581,9 @@ export function ProjectView({ id }: { id: string }) {
                             {comment.author.username}
                           </h1>
 
-                          <p className="break-words text-slate-500">{comment.content}</p>
+                          <p className="break-words text-slate-500">
+                            {comment.content}
+                          </p>
                         </div>
                       </div>
 
@@ -599,7 +604,9 @@ export function ProjectView({ id }: { id: string }) {
                           >
                             <DialogTrigger asChild>
                               <Button
-                                onClick={() => setOpenReportCommentId(comment.id)}
+                                onClick={() =>
+                                  setOpenReportCommentId(comment.id)
+                                }
                                 className="flex w-full justify-start gap-[6px] bg-transparent px-3 py-2 text-sm hover:bg-deck-bg-hover"
                               >
                                 <Flag className="size-[18px]" />
@@ -667,7 +674,9 @@ export function ProjectView({ id }: { id: string }) {
                             >
                               <DialogTrigger asChild>
                                 <Button
-                                  onClick={() => setOpenDeleteCommentId(comment.id)}
+                                  onClick={() =>
+                                    setOpenDeleteCommentId(comment.id)
+                                  }
                                   className="flex w-full justify-start gap-[6px] bg-transparent px-3 py-2 text-sm hover:bg-slate-200"
                                 >
                                   <Trash className="size-[18px]" />

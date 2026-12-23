@@ -68,4 +68,3 @@ export function setStoredImagePreferences(
     JSON.stringify(merged),
   )
 }
-
