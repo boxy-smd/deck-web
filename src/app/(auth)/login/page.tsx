@@ -73,9 +73,18 @@ export default function Login() {
                   onBlur={() => trigger('password')}
                 />
 
-                <p className="pt-3 font-medium text-deck-secondary-text text-xs">
-                  Pelo menos 6 caracteres
-                </p>
+                <div className="flex items-center justify-between pt-3 text-xs">
+                  <p className="font-medium text-deck-secondary-text">
+                    Pelo menos 6 caracteres
+                  </p>
+
+                  <Link
+                    href="/forgot-password"
+                    className="font-medium text-deck-darkest underline underline-offset-2"
+                  >
+                    Esqueci minha senha
+                  </Link>
+                </div>
               </div>
             </div>
 
