@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+import { sanitizeContent } from '@/lib/sanitize-content'
 import { getMultiTrailConfig, getTrailConfig } from '@/lib/trails-config'
 import { cn } from '@/lib/utils'
 import { Badge } from '../ui/badge'
@@ -25,6 +27,7 @@ export function ContentPreview({
   professors,
   content,
 }: ContentPreviewProps) {
+  const safeContent = useMemo(() => sanitizeContent(content ?? ''), [content])
   const multiTrailConfig = getMultiTrailConfig()
   const trailTheme =
     trails.length > 0
@@ -120,12 +123,12 @@ export function ContentPreview({
           )}
         </div>
 
-        {content && (
+        {safeContent && (
           <div className="w-full py-8 sm:py-10 lg:py-11">
             <div
               className="rich-text-content w-full max-w-none pt-4 text-deck-secondary-text leading-5 sm:pt-6"
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: Isso é seguro
-              dangerouslySetInnerHTML={{ __html: content }}
+              // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitizado em sanitizeContent
+              dangerouslySetInnerHTML={{ __html: safeContent }}
             />
           </div>
         )}
