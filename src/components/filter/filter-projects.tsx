@@ -27,16 +27,18 @@ const semesterOptions = [
   { id: '12', label: '12º Semestre' },
 ]
 
-const yearOptions = [
-  { id: '2024', label: '2024' },
-  { id: '2023', label: '2023' },
-  { id: '2022', label: '2022' },
-  { id: '2021', label: '2021' },
-  { id: '2020', label: '2020' },
-  { id: '2019', label: '2019' },
-  { id: '2018', label: '2018' },
-  { id: '2017', label: '2017' },
-]
+// The first year accepted when publishing a project
+const FIRST_YEAR = 2014
+
+function getYearOptions() {
+  const currentYear = new Date().getFullYear()
+
+  return Array.from({ length: currentYear - FIRST_YEAR + 1 }, (_, index) => {
+    const year = String(currentYear - index)
+
+    return { id: year, label: year }
+  })
+}
 
 interface FilterProps {
   onApplyFilters: (filters: {
@@ -48,6 +50,7 @@ interface FilterProps {
 
 export function Filter({ onApplyFilters }: FilterProps) {
   const { subjects } = useTagsDependencies()
+  const yearOptions = getYearOptions()
 
   const [selectedSemester, setSelectedSemester] = useState<string>('')
   const [selectedYear, setSelectedYear] = useState<string>('')

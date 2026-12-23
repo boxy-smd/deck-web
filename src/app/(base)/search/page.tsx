@@ -24,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTagsDependencies } from '@/contexts/hooks/use-tags-dependencies'
 import type { Post } from '@/entities/project'
+import type { Trail } from '@/entities/trail'
 import {
   useProjectsControllerFetchPosts,
   useProjectsControllerFilterPosts,
@@ -136,7 +137,7 @@ function ProjectColumn({ isLoading, projects, header }: ProjectColumnProps) {
   )
 }
 
-function useSearchFilters() {
+function useSearchFilters(trails: Trail[]) {
   const [searchQuery] = useQueryState('q', parseAsString.withDefault(''))
   const [searchType] = useQueryState('type', parseAsString.withDefault('posts'))
 
@@ -172,9 +173,10 @@ function useSearchFilters() {
     apiParams.append('subjectId', subjectId)
   }
 
-  if (selectedTrails) {
-    for (const t of selectedTrails) {
-      apiParams.append('trails', t)
+  // The URL keeps the trail names, but the API filters by id
+  for (const trail of trails) {
+    if (selectedTrails.includes(trail.name)) {
+      apiParams.append('trailsIds', trail.id)
     }
   }
 
@@ -220,7 +222,11 @@ function SearchContent() {
     setSemester,
     setPublishedYear,
     setSubjectId,
-  } = useSearchFilters()
+  } = useSearchFilters(trails.data)
+
+  // Without the trails there are no ids to filter by yet
+  const isWaitingForTrails =
+    selectedTrails.length > 0 && trails.data.length === 0 && !trails.error
 
   const {
     data: allPostsData,
@@ -248,7 +254,7 @@ function SearchContent() {
       params: apiParams,
     },
     query: {
-      enabled: searchType === 'posts' && isFiltering,
+      enabled: searchType === 'posts' && isFiltering && !isWaitingForTrails,
       queryKey: ['/posts/search', apiParams.toString()],
       placeholderData: previousData => previousData,
     },
@@ -278,7 +284,9 @@ function SearchContent() {
   const students = studentsData?.users?.map(mapUserSummaryDtoToStudent)
 
   const projects = isFiltering ? searchPostsList : allPosts
-  const isLoadingProjects = isFiltering ? isLoadingSearch : isLoadingAll
+  const isLoadingProjects = isFiltering
+    ? isLoadingSearch || isWaitingForTrails
+    : isLoadingAll
   const isFetchingProjects = isFiltering ? isFetchingSearch : isFetchingAll
 
   function toggleTrail(trailId: string) {
@@ -477,7 +485,7 @@ function SearchContent() {
           ) : hasStudents ? (
             studentsToDisplay.map(student => (
               <Link
-                href={`/projects/profile/${student.username}`}
+                href={`/profile/${student.username}`}
                 key={student.id}
                 className="w-full"
               >
