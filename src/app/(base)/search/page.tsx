@@ -13,6 +13,7 @@ import { type ReactNode, Suspense, useEffect, useState } from 'react'
 import searchWidget from '@/assets/widgets/searchWidget.svg'
 import { FilterButton } from '@/components/filter/filter-button'
 import { Filter } from '@/components/filter/filter-projects'
+import { LoadMoreButton } from '@/components/load-more-button'
 import { ProjectCard } from '@/components/project-card'
 import { StudentCard } from '@/components/student-card'
 import {
@@ -24,15 +25,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTagsDependencies } from '@/contexts/hooks/use-tags-dependencies'
 import type { Post } from '@/entities/project'
-import {
-  useProjectsControllerFetchPosts,
-  useProjectsControllerFilterPosts,
-  useUsersControllerFetchStudents,
-} from '@/http/api'
-import {
-  mapProjectSummaryDtoToPost,
-  mapUserSummaryDtoToStudent,
-} from '@/lib/mappers'
+import type { Trail } from '@/entities/trail'
+import { usePostsFeed } from '@/hooks/project/use-posts-feed'
+import { useUsersControllerFetchStudents } from '@/http/api'
+import { mapUserSummaryDtoToStudent } from '@/lib/mappers'
 import { getMultiTrailConfig, getTrailConfig } from '@/lib/trails-config'
 import { cn } from '@/lib/utils'
 
@@ -107,7 +103,10 @@ function ProjectColumn({ isLoading, projects, header }: ProjectColumnProps) {
       {header}
       {isLoading
         ? [1, 2, 3].map(skeleton => (
-            <Skeleton key={skeleton} className="h-[495px] w-full max-w-[332px]" />
+            <Skeleton
+              key={skeleton}
+              className="h-[495px] w-full max-w-[332px]"
+            />
           ))
         : projects.map(project => (
             <Link
@@ -133,7 +132,7 @@ function ProjectColumn({ isLoading, projects, header }: ProjectColumnProps) {
   )
 }
 
-function useSearchFilters() {
+function useSearchFilters(trails: Trail[]) {
   const [searchQuery] = useQueryState('q', parseAsString.withDefault(''))
   const [searchType] = useQueryState('type', parseAsString.withDefault('posts'))
 
@@ -169,29 +168,18 @@ function useSearchFilters() {
     apiParams.append('subjectId', subjectId)
   }
 
-  if (selectedTrails) {
-    for (const t of selectedTrails) {
-      apiParams.append('trails', t)
+  // The URL keeps the trail names, but the API filters by id
+  for (const trail of trails) {
+    if (selectedTrails.includes(trail.name)) {
+      apiParams.append('trailsIds', trail.id)
     }
   }
-
-  const isFiltering = !!(
-    searchQuery ||
-    (selectedTrails?.length ?? 0) > 0 ||
-    semester ||
-    publishedYear ||
-    subjectId
-  )
 
   return {
     searchQuery,
     searchType,
     selectedTrails,
-    semester,
-    publishedYear,
-    subjectId,
     apiParams,
-    isFiltering,
     setSelectedTrails,
     setSemester,
     setPublishedYear,
@@ -208,78 +196,49 @@ function SearchContent() {
     searchQuery,
     searchType,
     selectedTrails,
-    semester,
-    publishedYear,
-    subjectId,
     apiParams,
-    isFiltering,
     setSelectedTrails,
     setSemester,
     setPublishedYear,
     setSubjectId,
-  } = useSearchFilters()
+  } = useSearchFilters(trails.data)
+
+  // Without the trails there are no ids to filter by yet
+  const isWaitingForTrails =
+    selectedTrails.length > 0 && trails.data.length === 0 && !trails.error
 
   const {
-    data: allPostsData,
-    isLoading: isLoadingAll,
-    isFetching: isFetchingAll,
-  } =
-    useProjectsControllerFetchPosts({
-      query: {
-        enabled:
-          searchType === 'posts' &&
-          !searchQuery &&
-          selectedTrails.length === 0 &&
-          !semester &&
-          !publishedYear &&
-          !subjectId,
-        placeholderData: previousData => previousData,
-      },
-    })
-
-  const {
-    data: searchPostsData,
-    isLoading: isLoadingSearch,
-    isFetching: isFetchingSearch,
-  } =
-    useProjectsControllerFilterPosts({
-      request: {
-        params: apiParams,
-      },
-      query: {
-        enabled: searchType === 'posts' && isFiltering,
-        queryKey: ['/posts/search', apiParams.toString()],
-        placeholderData: previousData => previousData,
-      },
-    })
+    posts: projectsToDisplay,
+    isLoading: isLoadingPosts,
+    isFetching: isFetchingPosts,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    hasNextPage,
+    fetchNextPage,
+  } = usePostsFeed({
+    filters: apiParams,
+    enabled: searchType === 'posts' && !isWaitingForTrails,
+  })
+  const isLoadingProjects = isLoadingPosts || isWaitingForTrails
+  const isFetchingProjects = isFetchingPosts && !isFetchingNextPage
 
   const {
     data: studentsData,
     isLoading: isLoadingStudents,
     isFetching: isFetchingStudents,
-  } =
-    useUsersControllerFetchStudents(
-      {
-        name: searchQuery,
+  } = useUsersControllerFetchStudents(
+    {
+      name: searchQuery,
+    },
+    {
+      query: {
+        enabled: searchType === 'students',
+        placeholderData: previousData => previousData,
       },
-      {
-        query: {
-          enabled: searchType === 'students',
-          placeholderData: previousData => previousData,
-        },
-      },
-    )
-
-  // Casting and extracting lists using mappers
-  const allPosts = allPostsData?.posts?.map(mapProjectSummaryDtoToPost)
-  const searchPostsList = searchPostsData?.posts?.map(
-    mapProjectSummaryDtoToPost,
+    },
   )
-  const students = studentsData?.users?.map(mapUserSummaryDtoToStudent)
 
-  const projects = isFiltering ? searchPostsList : allPosts
-  const isLoadingProjects = isFiltering ? isLoadingSearch : isLoadingAll
-  const isFetchingProjects = isFiltering ? isFetchingSearch : isFetchingAll
+  const students = studentsData?.users?.map(mapUserSummaryDtoToStudent)
 
   function toggleTrail(trailId: string) {
     setSelectedTrails((prevState: string[] | null) => {
@@ -325,39 +284,6 @@ function SearchContent() {
 
   // applyFiltersOnURL is no longer needed!
 
-  // Client-side filtering as fallback or complementary?
-  // With Orval/Backend params, we shouldn't need client-side filtering if API does it.
-  // But if API doesn't support all filters, client-side is backup.
-  // Legacy code did client-side filtering on `projects` list.
-  // `useProjectsControllerFilterPosts` might return filtered list?
-  // If we rely on Backend, we should trust `projects` (which is `searchPostsList` or `allPosts`).
-  // However, `allPosts` (FetchPosts) returns EVERYTHING? Or paginated?
-  // `useProjectsControllerFetchPosts` -> `/posts`. Probably all or paginated.
-  // If we fetch ALL, we MUST filter client side.
-  // If we use `filterPosts` endpoint, backend does it.
-  // Legacy logic used `projects?.filter(...)` on `data` from `useQuery`.
-  // `fetchPosts` returns `posts`.
-
-  // My strategy: Pass filters to API. If API supports it, great.
-  // But strictly, let's keep client-side filtering logic for `allPosts` path?
-  // NO, if `isFiltering` is true, we use `useProjectsControllerFilterPosts`.
-  // If `projects` comes from `searchPostsList`, it SHOULD be filtered by backend.
-  // If `projects` comes from `allPosts`, it has NO filters active (isFiltering=false).
-  // So client-side filtering `filteredProjects` block is redundant or only needed if backend filter is partial?
-  // Let's assume Backend handles it for `searchPostsData`.
-  // But wait, `allPostsData` is fetched when NO filters.
-  // So `filteredProjects` logic is likely obsolete IF we trust `apiParams` passed to `useProjectsControllerFilterPosts`.
-
-  // However, to be safe and robust (and match legacy behavior exactly just in case):
-  // I will keep the client side filter BUT apply it to `projects`?
-  // Actually, if I pass params to backend, I expect backend to filter.
-  // Double filtering (Client+Backend) is fine.
-  // But `allPosts` (when isFiltering = false) means NO filters. So client filter naturally passes everything.
-  // So `filteredProjects` is just `projects`.
-
-  const filteredProjects = projects
-
-  const projectsToDisplay = filteredProjects || []
   const showInitialProjectsSkeleton =
     isLoadingProjects && projectsToDisplay.length === 0
   const hasProjects = projectsToDisplay.length > 0
@@ -373,11 +299,15 @@ function SearchContent() {
     <div
       className={cn(
         'grid w-full max-w-[1036px] grid-cols-1 gap-5 px-3 py-4 transition-opacity md:grid-cols-2 md:py-5 lg:grid-cols-3 lg:px-0',
-        searchType === 'posts' && isFetchingProjects && !showInitialProjectsSkeleton
+        searchType === 'posts' &&
+          isFetchingProjects &&
+          !showInitialProjectsSkeleton
           ? 'opacity-70'
           : 'opacity-100',
       )}
-      aria-busy={searchType === 'posts' ? isFetchingProjects : isFetchingStudents}
+      aria-busy={
+        searchType === 'posts' ? isFetchingProjects : isFetchingStudents
+      }
     >
       {searchType === 'posts' && (
         <>
@@ -415,12 +345,12 @@ function SearchContent() {
           </div>
 
           {searchType === 'posts' && !isLoadingProjects && !hasProjects && (
-              <div className="col-span-full flex justify-center px-2 py-8">
-                <p className="text-center text-base text-slate-500 md:text-lg">
-                  Nenhum projeto encontrado com os filtros aplicados.
-                </p>
-              </div>
-            )}
+            <div className="col-span-full flex justify-center px-2 py-8">
+              <p className="text-center text-base text-slate-500 md:text-lg">
+                Nenhum projeto encontrado com os filtros aplicados.
+              </p>
+            </div>
+          )}
 
           {shouldRenderPostColumns && (
             <>
@@ -448,6 +378,14 @@ function SearchContent() {
                 isLoading={showInitialProjectsSkeleton}
                 projects={col3Projects}
               />
+
+              {hasNextPage && (
+                <LoadMoreButton
+                  isLoading={isFetchingNextPage}
+                  hasError={isFetchNextPageError}
+                  onLoadMore={fetchNextPage}
+                />
+              )}
             </>
           )}
         </>
@@ -457,40 +395,42 @@ function SearchContent() {
         <div
           className={cn(
             'col-span-full flex flex-col gap-4 pt-4 transition-opacity md:gap-5 md:pt-5',
-            isFetchingStudents && !isLoadingStudents ? 'opacity-70' : 'opacity-100',
+            isFetchingStudents && !isLoadingStudents
+              ? 'opacity-70'
+              : 'opacity-100',
           )}
           aria-busy={isFetchingStudents}
         >
-          {isLoadingStudents && !hasStudents
-            ? [1, 2, 3].map(skeleton => (
-                <Skeleton
-                  key={skeleton}
-                  className="h-[140px] w-full rounded-xl"
-                />
-              ))
-            : hasStudents
-              ? studentsToDisplay.map(student => (
-                  <Link
-                    href={`/projects/profile/${student.username}`}
-                    key={student.id}
-                    className="w-full"
-                  >
-                    <StudentCard {...student} />
-                  </Link>
-                ))
-              : (
-                  <div className="flex justify-center px-2 py-8">
-                    <p className="text-center text-base text-slate-500 md:text-lg">
-                      Nenhum perfil encontrado para sua busca.
-                    </p>
-                  </div>
-                )}
+          {isLoadingStudents && !hasStudents ? (
+            [1, 2, 3].map(skeleton => (
+              <Skeleton
+                key={skeleton}
+                className="h-[140px] w-full rounded-xl"
+              />
+            ))
+          ) : hasStudents ? (
+            studentsToDisplay.map(student => (
+              <Link
+                href={`/profile/${student.username}`}
+                key={student.id}
+                className="w-full"
+              >
+                <StudentCard {...student} />
+              </Link>
+            ))
+          ) : (
+            <div className="flex justify-center px-2 py-8">
+              <p className="text-center text-base text-slate-500 md:text-lg">
+                Nenhum perfil encontrado para sua busca.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
       {showScrollToTop && (
         <button
-            onClick={handleScrollToTop}
+          onClick={handleScrollToTop}
           className="fixed right-4 bottom-6 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-deck-bg-button text-deck-darkest hover:bg-deck-bg-hover lg:right-10 lg:bottom-10 lg:h-10 lg:w-10"
           type="button"
         >
@@ -499,11 +439,10 @@ function SearchContent() {
       )}
 
       {searchType === 'posts' && (
-        <div
-          className="sr-only"
-          aria-live="polite"
-        >
-          {isFetchingProjects ? 'Atualizando resultados...' : 'Resultados atualizados.'}
+        <div className="sr-only" aria-live="polite">
+          {isFetchingProjects
+            ? 'Atualizando resultados...'
+            : 'Resultados atualizados.'}
         </div>
       )}
     </div>

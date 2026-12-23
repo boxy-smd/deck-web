@@ -278,7 +278,8 @@ function createMenuRenderer() {
       }
 
       if (event.key === 'ArrowUp') {
-        selectedIndex = (selectedIndex + props.items.length - 1) % props.items.length
+        selectedIndex =
+          (selectedIndex + props.items.length - 1) % props.items.length
         updateMenu()
         return true
       }

@@ -10,9 +10,7 @@ export default function BaseLayout({ children }: BaseLayoutProps) {
     <div className="flex min-h-screen w-full flex-col items-center bg-deck-bg">
       <Header />
 
-      <main className="flex w-full grow flex-col items-center">
-        {children}
-      </main>
+      <main className="flex w-full grow flex-col items-center">{children}</main>
     </div>
   )
 }

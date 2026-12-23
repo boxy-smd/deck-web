@@ -1,7 +1,7 @@
 'use client'
 
-import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { type ReactNode, Suspense, useEffect } from 'react'
 import { useAuthenticatedStudent } from '@/contexts/hooks/use-authenticated-student'
 

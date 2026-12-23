@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Editor } from '@tiptap/react'
+import type { AxiosProgressEvent } from 'axios'
 import {
   AlignCenter,
   AlignLeft,
@@ -13,15 +14,14 @@ import {
   List,
   ListOrdered,
   Minus,
-  UploadCloud,
   Redo2,
   Strikethrough,
   Underline,
   Undo2,
   Unlink,
+  UploadCloud,
   YoutubeIcon,
 } from 'lucide-react'
-import type { AxiosProgressEvent } from 'axios'
 import { type ComponentProps, type ReactNode, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -103,7 +103,8 @@ export function MenuBar({ editor, mobile = false }: MenuBarProps) {
   const [isImageDialogOpen, setIsImageDialogOpen] = useState(false)
   const [imageUploadError, setImageUploadError] = useState<string | null>(null)
   const [selectedImageFileName, setSelectedImageFileName] = useState('')
-  const [isUploadingRichTextImage, setIsUploadingRichTextImage] = useState(false)
+  const [isUploadingRichTextImage, setIsUploadingRichTextImage] =
+    useState(false)
   const [imageUploadProgress, setImageUploadProgress] = useState<number | null>(
     null,
   )
@@ -244,13 +245,22 @@ export function MenuBar({ editor, mobile = false }: MenuBarProps) {
             <Redo2 className={iconSize} />
           </ToolbarAction>
 
-          {!mobile && <div className="block h-full w-px border border-slate-200" />}
+          {!mobile && (
+            <div className="block h-full w-px border border-slate-200" />
+          )}
 
           {!mobile && <MenuBarCombobox editor={editor} />}
 
-          {!mobile && <div className="block h-full w-px border border-slate-200" />}
+          {!mobile && (
+            <div className="block h-full w-px border border-slate-200" />
+          )}
 
-          <div className={cn('flex shrink-0 flex-row border-slate-200', mobile ? 'gap-1' : 'gap-2')}>
+          <div
+            className={cn(
+              'flex shrink-0 flex-row border-slate-200',
+              mobile ? 'gap-1' : 'gap-2',
+            )}
+          >
             <ToolbarAction
               type="button"
               size="icon"
@@ -277,7 +287,9 @@ export function MenuBar({ editor, mobile = false }: MenuBarProps) {
               <ToolbarAction
                 type="button"
                 size="icon"
-                variant={editor.isActive('underline') ? 'default' : 'transparent'}
+                variant={
+                  editor.isActive('underline') ? 'default' : 'transparent'
+                }
                 label="Sublinhado"
                 className={toolbarActionClass}
                 onClick={() => editor.chain().focus().toggleUnderline().run()}
@@ -315,11 +327,18 @@ export function MenuBar({ editor, mobile = false }: MenuBarProps) {
 
           <div className="block h-full w-px border border-slate-200" />
 
-          <div className={cn('flex shrink-0 flex-row border-slate-200', mobile ? 'gap-1' : 'gap-2')}>
+          <div
+            className={cn(
+              'flex shrink-0 flex-row border-slate-200',
+              mobile ? 'gap-1' : 'gap-2',
+            )}
+          >
             <ToolbarAction
               type="button"
               size="icon"
-              variant={editor.isActive('bulletList') ? 'default' : 'transparent'}
+              variant={
+                editor.isActive('bulletList') ? 'default' : 'transparent'
+              }
               label="Lista com marcadores"
               className={toolbarActionClass}
               onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -347,12 +366,15 @@ export function MenuBar({ editor, mobile = false }: MenuBarProps) {
                 variant="transparent"
                 label="Alinhar à esquerda"
                 className={toolbarActionClass}
-                onClick={() => editor.chain().focus().setTextAlign('left').run()}
+                onClick={() =>
+                  editor.chain().focus().setTextAlign('left').run()
+                }
               >
                 <AlignLeft
                   className={cn(
                     iconSize,
-                    editor.isActive({ textAlign: 'left' }) && 'text-deck-darkest',
+                    editor.isActive({ textAlign: 'left' }) &&
+                      'text-deck-darkest',
                   )}
                 />
               </ToolbarAction>
@@ -365,7 +387,9 @@ export function MenuBar({ editor, mobile = false }: MenuBarProps) {
                 variant="transparent"
                 label="Centralizar"
                 className={toolbarActionClass}
-                onClick={() => editor.chain().focus().setTextAlign('center').run()}
+                onClick={() =>
+                  editor.chain().focus().setTextAlign('center').run()
+                }
               >
                 <AlignCenter
                   className={cn(
@@ -384,7 +408,9 @@ export function MenuBar({ editor, mobile = false }: MenuBarProps) {
                 variant="transparent"
                 label="Alinhar à direita"
                 className={toolbarActionClass}
-                onClick={() => editor.chain().focus().setTextAlign('right').run()}
+                onClick={() =>
+                  editor.chain().focus().setTextAlign('right').run()
+                }
               >
                 <AlignRight
                   className={cn(
@@ -399,7 +425,12 @@ export function MenuBar({ editor, mobile = false }: MenuBarProps) {
 
           <div className="block h-full w-px border border-slate-200" />
 
-          <div className={cn('flex shrink-0 flex-row border-slate-200', mobile ? 'gap-1' : 'gap-2')}>
+          <div
+            className={cn(
+              'flex shrink-0 flex-row border-slate-200',
+              mobile ? 'gap-1' : 'gap-2',
+            )}
+          >
             <ToolbarAction
               type="button"
               size="icon"
@@ -437,7 +468,10 @@ export function MenuBar({ editor, mobile = false }: MenuBarProps) {
               </ToolbarAction>
             )}
 
-            <Dialog open={isImageDialogOpen} onOpenChange={setIsImageDialogOpen}>
+            <Dialog
+              open={isImageDialogOpen}
+              onOpenChange={setIsImageDialogOpen}
+            >
               <DialogTrigger asChild>
                 <ToolbarAction
                   type="button"

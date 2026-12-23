@@ -1,12 +1,10 @@
 import type { Professor } from '@/entities/professor'
 import type { Profile } from '@/entities/profile'
-import type { Post } from '@/entities/project'
 import type { Student } from '@/entities/student'
 import type { Subject } from '@/entities/subject'
 import type { Trail } from '@/entities/trail'
 import type {
   ProfessorResponseDto,
-  ProjectSummaryResponseDto,
   SubjectResponseDto,
   TrailResponseDto,
   UserResponseDto,
@@ -34,11 +32,5 @@ export function mapUserSummaryDtoToStudent(
 }
 
 export function mapUserDtoToProfile(dto: UserResponseDto): Profile {
-  return dto
-}
-
-export function mapProjectSummaryDtoToPost(
-  dto: ProjectSummaryResponseDto,
-): Post {
   return dto
 }
