@@ -47,6 +47,7 @@ const publishProjectFormSchema = z.object({
 
 export type CreateProjectFormSchema = z.infer<typeof publishProjectFormSchema>
 export type AutosaveStatus = 'idle' | 'saving' | 'saved' | 'error'
+export type DraftLoadStatus = 'loading' | 'error' | 'ready'
 
 function getRequestErrorMessage(error: unknown, fallback: string) {
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -81,6 +82,8 @@ export function usePublishProject() {
   )
   const [requestError, setRequestError] = useState<string | null>(null)
   const [currentDraftId, setCurrentDraftId] = useState<string | null>(draftId)
+  // The draft whose content is in the form, either loaded or created here
+  const [formDraftId, setFormDraftId] = useState<string | null>(null)
   const autosaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inFlightDraftSaveRef = useRef<{
     promise: Promise<string | null>
@@ -108,7 +111,11 @@ export function usePublishProject() {
   const [currentStep, setCurrentStep] = useState(1)
   const [maxReachedStep, setMaxReachedStep] = useState(1)
 
-  const { data: draftData } = useProjectsControllerGetProject(draftId ?? '', {
+  const {
+    data: draftData,
+    fetchStatus: draftFetchStatus,
+    refetch: refetchDraft,
+  } = useProjectsControllerGetProject(draftId ?? '', {
     query: {
       enabled: !!draftId,
       networkMode: 'online',
@@ -116,6 +123,15 @@ export function usePublishProject() {
       refetchOnWindowFocus: false,
     },
   })
+
+  // The form is only shown with the draft in it. Otherwise autosave would
+  // replace the draft with whatever was typed in the empty form.
+  let draftLoadStatus: DraftLoadStatus = 'ready'
+
+  if (draftId && draftId !== formDraftId) {
+    draftLoadStatus =
+      draftData || draftFetchStatus === 'fetching' ? 'loading' : 'error'
+  }
 
   async function flushPendingAutosave() {
     if (isHydratingRef.current) {
@@ -152,6 +168,7 @@ export function usePublishProject() {
   useEffect(() => {
     if (draftData) {
       methods.reset(draftData as unknown as CreateProjectFormSchema)
+      setFormDraftId(draftData.id)
     }
   }, [draftData, methods])
 
@@ -334,6 +351,7 @@ export function usePublishProject() {
 
         if (!currentDraftId && nextDraftId) {
           setCurrentDraftId(nextDraftId)
+          setFormDraftId(nextDraftId)
           router.replace(`/projects/publish?draftId=${nextDraftId}`)
         }
 
@@ -608,6 +626,8 @@ export function usePublishProject() {
     autosaveLastSavedAt,
     retryAutosaveNow,
     draftData,
+    draftLoadStatus,
+    retryDraftLoad: () => refetchDraft(),
     requestError,
     clearRequestError: () => setRequestError(null),
   }
