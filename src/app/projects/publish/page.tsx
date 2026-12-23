@@ -3,6 +3,7 @@
 import { FormProvider } from 'react-hook-form'
 
 import { ContentPreview } from '@/components/publish/content-preview'
+import { DraftLoadNotice } from '@/components/publish/draft-load-notice'
 import { PublishProjectFormSidebar } from '@/components/publish/sidebar'
 import { DocumentProjectStep } from '@/components/publish/steps/document-project'
 import { PreviewProjectStep } from '@/components/publish/steps/preview-project'
@@ -28,12 +29,23 @@ export default function PublishProject() {
     subjects,
     trails,
     draftData,
+    draftLoadStatus,
+    retryDraftLoad,
     autosaveStatus,
     autosaveLastSavedAt,
     retryAutosaveNow,
     requestError,
     clearRequestError,
   } = usePublishProject()
+
+  if (draftLoadStatus !== 'ready') {
+    return (
+      <DraftLoadNotice
+        isLoading={draftLoadStatus === 'loading'}
+        onRetry={retryDraftLoad}
+      />
+    )
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-deck-bg lg:flex-row">
