@@ -4,7 +4,7 @@ import { Ellipsis, Flag, SendHorizontal, Trash, User2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,7 @@ import {
   useProjectsControllerDeleteProject,
   useProjectsControllerGetProject,
 } from '@/http/api'
+import { sanitizeContent } from '@/lib/sanitize-content'
 import { queryClient } from '@/lib/tanstack-query/client'
 import { getMultiTrailConfig, getTrailConfig } from '@/lib/trails-config'
 import { cn } from '@/lib/utils'
@@ -80,6 +81,10 @@ export function ProjectView({ id }: { id: string }) {
   })
 
   const project = projectData
+  const projectContent = useMemo(
+    () => sanitizeContent(project?.content ?? ''),
+    [project?.content],
+  )
   const projectQueryKey = getProjectsControllerGetProjectQueryKey(id)
 
   function getNetworkErrorMessage(fallback: string) {
@@ -478,12 +483,12 @@ export function ProjectView({ id }: { id: string }) {
           {isLoading || !project ? (
             <Skeleton className="mt-6 h-40 w-full" />
           ) : (
-            project.content && (
+            projectContent && (
               <div className="w-full py-8 md:py-11">
                 <div
                   className="rich-text-content rich-text-content--post w-full max-w-none pt-6 text-deck-secondary-text leading-5"
-                  // biome-ignore lint/security/noDangerouslySetInnerHtml: Isso é seguro
-                  dangerouslySetInnerHTML={{ __html: project?.content }}
+                  // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitizado em sanitizeContent
+                  dangerouslySetInnerHTML={{ __html: projectContent }}
                 />
               </div>
             )
