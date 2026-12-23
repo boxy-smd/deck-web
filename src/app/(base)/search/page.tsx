@@ -13,6 +13,7 @@ import { type ReactNode, Suspense, useEffect, useState } from 'react'
 import searchWidget from '@/assets/widgets/searchWidget.svg'
 import { FilterButton } from '@/components/filter/filter-button'
 import { Filter } from '@/components/filter/filter-projects'
+import { LoadMoreButton } from '@/components/load-more-button'
 import { ProjectCard } from '@/components/project-card'
 import { StudentCard } from '@/components/student-card'
 import {
@@ -25,15 +26,9 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTagsDependencies } from '@/contexts/hooks/use-tags-dependencies'
 import type { Post } from '@/entities/project'
 import type { Trail } from '@/entities/trail'
-import {
-  useProjectsControllerFetchPosts,
-  useProjectsControllerFilterPosts,
-  useUsersControllerFetchStudents,
-} from '@/http/api'
-import {
-  mapProjectSummaryDtoToPost,
-  mapUserSummaryDtoToStudent,
-} from '@/lib/mappers'
+import { usePostsFeed } from '@/hooks/project/use-posts-feed'
+import { useUsersControllerFetchStudents } from '@/http/api'
+import { mapUserSummaryDtoToStudent } from '@/lib/mappers'
 import { getMultiTrailConfig, getTrailConfig } from '@/lib/trails-config'
 import { cn } from '@/lib/utils'
 
@@ -180,23 +175,11 @@ function useSearchFilters(trails: Trail[]) {
     }
   }
 
-  const isFiltering = !!(
-    searchQuery ||
-    (selectedTrails?.length ?? 0) > 0 ||
-    semester ||
-    publishedYear ||
-    subjectId
-  )
-
   return {
     searchQuery,
     searchType,
     selectedTrails,
-    semester,
-    publishedYear,
-    subjectId,
     apiParams,
-    isFiltering,
     setSelectedTrails,
     setSemester,
     setPublishedYear,
@@ -213,11 +196,7 @@ function SearchContent() {
     searchQuery,
     searchType,
     selectedTrails,
-    semester,
-    publishedYear,
-    subjectId,
     apiParams,
-    isFiltering,
     setSelectedTrails,
     setSemester,
     setPublishedYear,
@@ -229,36 +208,19 @@ function SearchContent() {
     selectedTrails.length > 0 && trails.data.length === 0 && !trails.error
 
   const {
-    data: allPostsData,
-    isLoading: isLoadingAll,
-    isFetching: isFetchingAll,
-  } = useProjectsControllerFetchPosts({
-    query: {
-      enabled:
-        searchType === 'posts' &&
-        !searchQuery &&
-        selectedTrails.length === 0 &&
-        !semester &&
-        !publishedYear &&
-        !subjectId,
-      placeholderData: previousData => previousData,
-    },
+    posts: projectsToDisplay,
+    isLoading: isLoadingPosts,
+    isFetching: isFetchingPosts,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    hasNextPage,
+    fetchNextPage,
+  } = usePostsFeed({
+    filters: apiParams,
+    enabled: searchType === 'posts' && !isWaitingForTrails,
   })
-
-  const {
-    data: searchPostsData,
-    isLoading: isLoadingSearch,
-    isFetching: isFetchingSearch,
-  } = useProjectsControllerFilterPosts({
-    request: {
-      params: apiParams,
-    },
-    query: {
-      enabled: searchType === 'posts' && isFiltering && !isWaitingForTrails,
-      queryKey: ['/posts/search', apiParams.toString()],
-      placeholderData: previousData => previousData,
-    },
-  })
+  const isLoadingProjects = isLoadingPosts || isWaitingForTrails
+  const isFetchingProjects = isFetchingPosts && !isFetchingNextPage
 
   const {
     data: studentsData,
@@ -276,18 +238,7 @@ function SearchContent() {
     },
   )
 
-  // Casting and extracting lists using mappers
-  const allPosts = allPostsData?.posts?.map(mapProjectSummaryDtoToPost)
-  const searchPostsList = searchPostsData?.posts?.map(
-    mapProjectSummaryDtoToPost,
-  )
   const students = studentsData?.users?.map(mapUserSummaryDtoToStudent)
-
-  const projects = isFiltering ? searchPostsList : allPosts
-  const isLoadingProjects = isFiltering
-    ? isLoadingSearch || isWaitingForTrails
-    : isLoadingAll
-  const isFetchingProjects = isFiltering ? isFetchingSearch : isFetchingAll
 
   function toggleTrail(trailId: string) {
     setSelectedTrails((prevState: string[] | null) => {
@@ -333,39 +284,6 @@ function SearchContent() {
 
   // applyFiltersOnURL is no longer needed!
 
-  // Client-side filtering as fallback or complementary?
-  // With Orval/Backend params, we shouldn't need client-side filtering if API does it.
-  // But if API doesn't support all filters, client-side is backup.
-  // Legacy code did client-side filtering on `projects` list.
-  // `useProjectsControllerFilterPosts` might return filtered list?
-  // If we rely on Backend, we should trust `projects` (which is `searchPostsList` or `allPosts`).
-  // However, `allPosts` (FetchPosts) returns EVERYTHING? Or paginated?
-  // `useProjectsControllerFetchPosts` -> `/posts`. Probably all or paginated.
-  // If we fetch ALL, we MUST filter client side.
-  // If we use `filterPosts` endpoint, backend does it.
-  // Legacy logic used `projects?.filter(...)` on `data` from `useQuery`.
-  // `fetchPosts` returns `posts`.
-
-  // My strategy: Pass filters to API. If API supports it, great.
-  // But strictly, let's keep client-side filtering logic for `allPosts` path?
-  // NO, if `isFiltering` is true, we use `useProjectsControllerFilterPosts`.
-  // If `projects` comes from `searchPostsList`, it SHOULD be filtered by backend.
-  // If `projects` comes from `allPosts`, it has NO filters active (isFiltering=false).
-  // So client-side filtering `filteredProjects` block is redundant or only needed if backend filter is partial?
-  // Let's assume Backend handles it for `searchPostsData`.
-  // But wait, `allPostsData` is fetched when NO filters.
-  // So `filteredProjects` logic is likely obsolete IF we trust `apiParams` passed to `useProjectsControllerFilterPosts`.
-
-  // However, to be safe and robust (and match legacy behavior exactly just in case):
-  // I will keep the client side filter BUT apply it to `projects`?
-  // Actually, if I pass params to backend, I expect backend to filter.
-  // Double filtering (Client+Backend) is fine.
-  // But `allPosts` (when isFiltering = false) means NO filters. So client filter naturally passes everything.
-  // So `filteredProjects` is just `projects`.
-
-  const filteredProjects = projects
-
-  const projectsToDisplay = filteredProjects || []
   const showInitialProjectsSkeleton =
     isLoadingProjects && projectsToDisplay.length === 0
   const hasProjects = projectsToDisplay.length > 0
@@ -460,6 +378,14 @@ function SearchContent() {
                 isLoading={showInitialProjectsSkeleton}
                 projects={col3Projects}
               />
+
+              {hasNextPage && (
+                <LoadMoreButton
+                  isLoading={isFetchingNextPage}
+                  hasError={isFetchNextPageError}
+                  onLoadMore={fetchNextPage}
+                />
+              )}
             </>
           )}
         </>
