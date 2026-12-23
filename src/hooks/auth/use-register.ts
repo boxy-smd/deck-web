@@ -7,8 +7,9 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import {
+  usersControllerLogin,
+  usersControllerUploadProfileImage,
   useUsersControllerRegister,
-  useUsersControllerUploadProfileImage,
 } from '@/http/api'
 
 const nameRegex = /^[a-zA-Z\s]+$/
@@ -64,6 +65,26 @@ const registerFormSchema = z
 
 export type RegisterFormSchema = z.infer<typeof registerFormSchema>
 
+/** Only the profile owner can upload the photo, so it needs their token. */
+async function uploadProfileImage(
+  { email, password, username }: RegisterFormSchema,
+  file: File,
+) {
+  const { token } = await usersControllerLogin({ email, password })
+
+  await usersControllerUploadProfileImage(
+    username,
+    { file },
+    {
+      // These replace the default headers of the request, so both are needed
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  )
+}
+
 export function useRegister() {
   const router = useRouter()
 
@@ -84,7 +105,6 @@ export function useRegister() {
   }
 
   const { mutateAsync: registerStudent } = useUsersControllerRegister()
-  const { mutateAsync: uploadImage } = useUsersControllerUploadProfileImage()
 
   // Wrapper mutation for the form state
   const registerMutation = useMutation({
@@ -110,13 +130,7 @@ export function useRegister() {
       // 2. Upload Profile Image if exists
       if (data.profileImage) {
         try {
-          // data.profileImage is a File object (instanceof File)
-          await uploadImage({
-            username: data.username,
-            data: {
-              file: data.profileImage,
-            },
-          })
+          await uploadProfileImage(data, data.profileImage)
         } catch (error) {
           // If upload fails, we likely still want to proceed or warn?
           // Legacy code just logged it and returned. We'll do same but allow redirect.
