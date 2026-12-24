@@ -388,16 +388,16 @@ export function ProjectView({ id }: { id: string }) {
           {isLoading || !project ? (
             <Skeleton className="mt-6 h-[200px] w-full lg:h-[300px]" />
           ) : (
-            <div className="h-[200px] w-full bg-slate-600 lg:h-[300px]">
-              <Image
-                src={project?.bannerUrl || ''}
-                alt="Banner img"
-                className="h-full w-full object-cover"
-                width={860}
-                height={300}
-                unoptimized
-              />
-            </div>
+            <div
+              className="h-[200px] w-full bg-slate-600 lg:h-[300px]"
+              style={{
+                backgroundImage: project.bannerUrl
+                  ? `url(${JSON.stringify(project.bannerUrl)})`
+                  : undefined,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }}
+            />
           )}
 
           {isLoading || !project ? (
