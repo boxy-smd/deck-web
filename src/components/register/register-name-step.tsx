@@ -51,7 +51,7 @@ export function RegisterNameStep({ onGoToNextStep }: RegisterNameProps) {
                 <Image
                   alt="Profile pic."
                   src={URL.createObjectURL(image)}
-                  className="size-24 rounded-full"
+                  className="size-24 rounded-full object-cover"
                   width={40}
                   height={40}
                 />
