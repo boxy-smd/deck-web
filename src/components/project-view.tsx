@@ -311,7 +311,7 @@ export function ProjectView({ id }: { id: string }) {
                     <Image
                       src={project.author.profileUrl}
                       alt={`${project.author.name}'s profile`}
-                      className="aspect-square size-14 rounded-full"
+                      className="aspect-square size-14 rounded-full object-cover"
                       width={56}
                       height={56}
                     />
@@ -519,7 +519,7 @@ export function ProjectView({ id }: { id: string }) {
                   <Image
                     src={student.data.profileUrl}
                     alt={student.data.name}
-                    className="h-14 min-w-14 rounded-full"
+                    className="h-14 min-w-14 rounded-full object-cover"
                     width={56}
                     height={56}
                   />
@@ -571,7 +571,7 @@ export function ProjectView({ id }: { id: string }) {
                           <Image
                             src={comment.author.profileUrl || ''}
                             alt={comment.author.name}
-                            className="size-12 rounded-full md:size-14"
+                            className="size-12 rounded-full object-cover md:size-14"
                             width={56}
                             height={56}
                           />

@@ -140,7 +140,7 @@ export function ProfileCard({
               <Image
                 src={profileUrl}
                 alt={name}
-                className="size-16 rounded-full sm:size-18"
+                className="size-16 rounded-full object-cover sm:size-18"
                 width={72}
                 height={72}
               />
