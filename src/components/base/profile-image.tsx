@@ -13,7 +13,7 @@ export function ProfileImage({ src, alt }: ProfileImageProps) {
         <Image
           src={src}
           alt={alt || ''}
-          className="h-10 w-10 cursor-pointer rounded-full"
+          className="h-10 w-10 cursor-pointer rounded-full object-cover"
           width={40}
           height={40}
         />

@@ -71,7 +71,9 @@ export function MoreYouRegisterStep({
   }
 
   // "Sobre você" é opcional; só semestre e trilhas são obrigatórios.
-  const hasStepErrors = Boolean(errors.semester || errors.trails || errors.about)
+  const hasStepErrors = Boolean(
+    errors.semester || errors.trails || errors.about,
+  )
   const isFormValid =
     !hasStepErrors && Boolean(selectedSemester) && !!selectedTrails?.length
 

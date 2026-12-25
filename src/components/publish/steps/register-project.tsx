@@ -1,7 +1,16 @@
 'use client'
 
-import { AlertCircle, Check, ChevronsUpDown, Minus, Plus, X } from 'lucide-react'
+import {
+  AlertCircle,
+  Check,
+  ChevronsUpDown,
+  Minus,
+  Plus,
+  X,
+} from 'lucide-react'
 import { type ChangeEvent, useEffect, useState } from 'react'
+import { useFormContext } from 'react-hook-form'
+import { ImageCropDialog } from '@/components/image-crop-dialog'
 import {
   Command,
   CommandEmpty,
@@ -10,9 +19,12 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import { ImageCropDialog } from '@/components/image-crop-dialog'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useFormContext } from 'react-hook-form'
+import { InlineErrorNotice } from '@/components/ui/inline-error-notice'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import {
   Select,
   SelectContent,
@@ -22,7 +34,6 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { InlineErrorNotice } from '@/components/ui/inline-error-notice'
 import type { Professor } from '@/entities/professor'
 import type { Subject } from '@/entities/subject'
 import type { Trail } from '@/entities/trail'
@@ -77,9 +88,9 @@ export function RegisterProjectStep({
       null,
   )
   const watchedBannerUrl = watch('bannerUrl')
-  const [localBannerObjectUrl, setLocalBannerObjectUrl] = useState<string | null>(
-    null,
-  )
+  const [localBannerObjectUrl, setLocalBannerObjectUrl] = useState<
+    string | null
+  >(null)
   const [cropFile, setCropFile] = useState<File | null>(null)
 
   const selectedTrails = watch('trailsIds') || []
@@ -385,7 +396,9 @@ export function RegisterProjectStep({
           )}
         </div>
         {errors.trailsIds?.message && (
-          <p className="mt-1 text-red-800 text-xs">{errors.trailsIds.message}</p>
+          <p className="mt-1 text-red-800 text-xs">
+            {errors.trailsIds.message}
+          </p>
         )}
       </div>
 
@@ -416,10 +429,15 @@ export function RegisterProjectStep({
             </PopoverTrigger>
 
             <PopoverContent
-              className={cn('w-[min(560px,90vw)] border-deck-border p-0', trailTheme[1])}
+              className={cn(
+                'w-[min(560px,90vw)] border-deck-border p-0',
+                trailTheme[1],
+              )}
               align="start"
             >
-              <Command className={cn('rounded-md bg-transparent', trailTheme[0])}>
+              <Command
+                className={cn('rounded-md bg-transparent', trailTheme[0])}
+              >
                 <CommandInput
                   placeholder="Buscar disciplina..."
                   className="placeholder:text-deck-placeholder"
@@ -517,9 +535,7 @@ export function RegisterProjectStep({
           </Label>
 
           <Select
-            value={
-              watch('publishedYear') ? String(watch('publishedYear')) : ''
-            }
+            value={watch('publishedYear') ? String(watch('publishedYear')) : ''}
             onValueChange={value => setValue('publishedYear', Number(value))}
           >
             <SelectTrigger className={cn(trailTheme[0], trailTheme[1])}>
@@ -546,7 +562,9 @@ export function RegisterProjectStep({
             </SelectContent>
           </Select>
           {errors.publishedYear?.message && (
-            <p className="text-red-800 text-xs">{errors.publishedYear.message}</p>
+            <p className="text-red-800 text-xs">
+              {errors.publishedYear.message}
+            </p>
           )}
         </div>
       </div>
@@ -594,7 +612,11 @@ export function RegisterProjectStep({
             }}
           >
             <SelectTrigger
-              className={cn('w-full sm:w-[220px] lg:w-[140px]', trailTheme[1], trailTheme[0])}
+              className={cn(
+                'w-full sm:w-[220px] lg:w-[140px]',
+                trailTheme[1],
+                trailTheme[0],
+              )}
             >
               <SelectValue placeholder="Insira o nome" />
             </SelectTrigger>
@@ -616,13 +638,19 @@ export function RegisterProjectStep({
             <Select
               value={selectedProfessors[1] || ''}
               onValueChange={value => {
-                const currentProfessors = [...(getValues('professorsIds') || [])]
+                const currentProfessors = [
+                  ...(getValues('professorsIds') || []),
+                ]
                 currentProfessors[1] = value
                 setValue('professorsIds', currentProfessors)
               }}
             >
               <SelectTrigger
-                className={cn('w-full sm:w-[220px] lg:w-[140px]', trailTheme[1], trailTheme[0])}
+                className={cn(
+                  'w-full sm:w-[220px] lg:w-[140px]',
+                  trailTheme[1],
+                  trailTheme[0],
+                )}
               >
                 <SelectValue placeholder="Insira o nome" />
               </SelectTrigger>

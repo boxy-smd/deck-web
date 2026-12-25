@@ -59,9 +59,7 @@ const RichTextImage = Image.extend({
       width: {
         default: '66%',
         parseHTML: element =>
-          element.getAttribute('data-width') ||
-          element.style.width ||
-          '66%',
+          element.getAttribute('data-width') || element.style.width || '66%',
         renderHTML: attributes => ({
           'data-width': attributes.width,
         }),
@@ -263,13 +261,11 @@ export function DocumentProjectStep({
           uploadImageFile,
           getStoredImagePreferences(),
           coordinates?.pos,
-        ).catch(
-          () => {
-            setImageUploadError(
-              'Nao foi possivel enviar uma ou mais imagens. Tente novamente.',
-            )
-          },
-        )
+        ).catch(() => {
+          setImageUploadError(
+            'Nao foi possivel enviar uma ou mais imagens. Tente novamente.',
+          )
+        })
         return true
       },
     },
@@ -403,10 +399,7 @@ export function DocumentProjectStep({
           className="relative flex max-h-[58vh] min-h-[360px] w-full items-start justify-center overflow-y-auto rounded-md border border-deck-border bg-deck-bg p-3 lg:max-h-[62vh] lg:min-h-[420px] lg:p-6"
         >
           {editor && (
-            <EditorBubbleMenu
-              editor={editor}
-              container={editorContainer}
-            />
+            <EditorBubbleMenu editor={editor} container={editorContainer} />
           )}
           <EditorContent
             onClick={() => {
@@ -416,10 +409,7 @@ export function DocumentProjectStep({
             className="h-full w-full max-w-full"
           />
           {editor && (
-            <TableFloatingMenu
-              editor={editor}
-              container={editorContainer}
-            />
+            <TableFloatingMenu editor={editor} container={editorContainer} />
           )}
         </div>
 

@@ -65,7 +65,8 @@ const REPORT_REASONS = [
   {
     value: 'spam',
     label: 'Spam ou propaganda',
-    description: 'Links suspeitos, divulgação não solicitada, mensagens repetidas.',
+    description:
+      'Links suspeitos, divulgação não solicitada, mensagens repetidas.',
   },
   {
     value: 'harassment',
@@ -165,26 +166,26 @@ export function ProjectView({ id }: { id: string }) {
           queryClient.setQueryData<CachedProject | undefined>(
             projectQueryKey,
             current => {
-            if (!current) {
-              return current
-            }
+              if (!current) {
+                return current
+              }
 
-            const optimisticComment = {
-              id: `temp-${Date.now()}`,
-              content,
-              createdAt: new Date().toISOString(),
-              author: {
-                id: currentStudent.id,
-                name: currentStudent.name,
-                username: currentStudent.username,
-                profileUrl: currentStudent.profileUrl,
-              },
-            }
+              const optimisticComment = {
+                id: `temp-${Date.now()}`,
+                content,
+                createdAt: new Date().toISOString(),
+                author: {
+                  id: currentStudent.id,
+                  name: currentStudent.name,
+                  username: currentStudent.username,
+                  profileUrl: currentStudent.profileUrl,
+                },
+              }
 
-            return {
-              ...current,
-              comments: [...(current.comments || []), optimisticComment],
-            }
+              return {
+                ...current,
+                comments: [...(current.comments || []), optimisticComment],
+              }
             },
           )
         }
@@ -334,7 +335,7 @@ export function ProjectView({ id }: { id: string }) {
                     <Image
                       src={project.author.profileUrl}
                       alt={`${project.author.name}'s profile`}
-                      className="aspect-square size-14 rounded-full"
+                      className="aspect-square size-14 rounded-full object-cover"
                       width={56}
                       height={56}
                     />
@@ -472,7 +473,7 @@ export function ProjectView({ id }: { id: string }) {
           {isLoading || !project ? (
             <Skeleton className="mt-6 h-40 w-full" />
           ) : (
-            project.content && (
+            project?.content && (
               <div className="w-full py-8 md:py-11">
                 <RichTextContent
                   html={project.content}
@@ -491,7 +492,7 @@ export function ProjectView({ id }: { id: string }) {
                     ? 'Enviando denúncia...'
                     : deleteCommentMutation.isPending
                       ? 'Excluindo comentário...'
-                  : ''}
+                      : ''}
               </div>
               {actionError && (
                 <InlineErrorNotice
@@ -507,7 +508,7 @@ export function ProjectView({ id }: { id: string }) {
                   <Image
                     src={student.data.profileUrl}
                     alt={student.data.name}
-                    className="h-14 min-w-14 rounded-full"
+                    className="h-14 min-w-14 rounded-full object-cover"
                     width={56}
                     height={56}
                   />
@@ -550,13 +551,16 @@ export function ProjectView({ id }: { id: string }) {
                   ))
                 : project.comments?.length > 0 &&
                   project.comments.map(comment => (
-                    <div key={comment.id} className="flex items-start justify-between gap-3 pt-8 md:pt-10">
+                    <div
+                      key={comment.id}
+                      className="flex items-start justify-between gap-3 pt-8 md:pt-10"
+                    >
                       <div className="flex min-w-0 gap-4 md:gap-6">
                         {comment.author.profileUrl ? (
                           <Image
                             src={comment.author.profileUrl || ''}
                             alt={comment.author.name}
-                            className="size-12 rounded-full md:size-14"
+                            className="size-12 rounded-full object-cover md:size-14"
                             width={56}
                             height={56}
                           />
@@ -571,7 +575,9 @@ export function ProjectView({ id }: { id: string }) {
                             {comment.author.username}
                           </h1>
 
-                          <p className="break-words text-slate-500">{comment.content}</p>
+                          <p className="break-words text-slate-500">
+                            {comment.content}
+                          </p>
                         </div>
                       </div>
 
@@ -593,7 +599,9 @@ export function ProjectView({ id }: { id: string }) {
                           >
                             <DialogTrigger asChild>
                               <Button
-                                onClick={() => setOpenReportCommentId(comment.id)}
+                                onClick={() =>
+                                  setOpenReportCommentId(comment.id)
+                                }
                                 className="flex w-full justify-start gap-[6px] bg-transparent px-3 py-2 text-sm hover:bg-deck-bg-hover"
                               >
                                 <Flag className="size-[18px]" />
@@ -707,7 +715,9 @@ export function ProjectView({ id }: { id: string }) {
                             >
                               <DialogTrigger asChild>
                                 <Button
-                                  onClick={() => setOpenDeleteCommentId(comment.id)}
+                                  onClick={() =>
+                                    setOpenDeleteCommentId(comment.id)
+                                  }
                                   className="flex w-full justify-start gap-[6px] bg-transparent px-3 py-2 text-sm hover:bg-slate-200"
                                 >
                                   <Trash className="size-[18px]" />

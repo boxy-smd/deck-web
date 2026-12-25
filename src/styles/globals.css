@@ -232,62 +232,62 @@
   overflow-x: auto;
 }
 
-.tiptap.ProseMirror ul[data-type='taskList'],
-.rich-text-content ul[data-type='taskList'] {
+.tiptap.ProseMirror ul[data-type="taskList"],
+.rich-text-content ul[data-type="taskList"] {
   list-style: none;
   margin: 0.75rem 0;
   padding-left: 0;
 }
 
-.tiptap.ProseMirror ul[data-type='taskList'] li,
-.rich-text-content ul[data-type='taskList'] li {
+.tiptap.ProseMirror ul[data-type="taskList"] li,
+.rich-text-content ul[data-type="taskList"] li {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin: 0.25rem 0;
 }
 
-.tiptap.ProseMirror ul[data-type='taskList'] li > label,
-.rich-text-content ul[data-type='taskList'] li > label {
+.tiptap.ProseMirror ul[data-type="taskList"] li > label,
+.rich-text-content ul[data-type="taskList"] li > label {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   margin: 0;
 }
 
-.tiptap.ProseMirror ul[data-type='taskList'] li > label > input,
-.rich-text-content ul[data-type='taskList'] li > label > input {
+.tiptap.ProseMirror ul[data-type="taskList"] li > label > input,
+.rich-text-content ul[data-type="taskList"] li > label > input {
   width: 1rem;
   height: 1rem;
   margin: 0;
   accent-color: #3f344c;
 }
 
-.tiptap.ProseMirror ul[data-type='taskList'] li > div,
-.rich-text-content ul[data-type='taskList'] li > div {
+.tiptap.ProseMirror ul[data-type="taskList"] li > div,
+.rich-text-content ul[data-type="taskList"] li > div {
   flex: 1;
 }
 
-.tiptap.ProseMirror ul[data-type='taskList'] li > div p,
-.rich-text-content ul[data-type='taskList'] li > div p {
+.tiptap.ProseMirror ul[data-type="taskList"] li > div p,
+.rich-text-content ul[data-type="taskList"] li > div p {
   margin: 0;
 }
 
-.tippy-box[data-theme~='slash-menu'] {
+.tippy-box[data-theme~="slash-menu"] {
   background-color: transparent;
   box-shadow: none;
 }
 
-.tippy-box[data-theme~='slash-menu'] > .tippy-content {
+.tippy-box[data-theme~="slash-menu"] > .tippy-content {
   padding: 0;
 }
 
-.tippy-box[data-theme~='editor-bubble-menu'] {
+.tippy-box[data-theme~="editor-bubble-menu"] {
   background-color: transparent;
   box-shadow: none;
 }
 
-.tippy-box[data-theme~='editor-bubble-menu'] > .tippy-content {
+.tippy-box[data-theme~="editor-bubble-menu"] > .tippy-content {
   padding: 0;
 }
 
@@ -364,8 +364,8 @@
 /* Ícones dos chips de trilha: o mesmo movimento dos ícones do botão
    "Novo Projeto". Rodam só em hover (ou foco pelo teclado). */
 .trail-icon {
-  --trail-stick: 36% 0, 64% 0, 64% 40%, 59% 40%, 59% 52%, 41% 52%, 41% 40%,
-    36% 40%;
+  --trail-stick:
+    36% 0, 64% 0, 64% 40%, 59% 40%, 59% 52%, 41% 52%, 41% 40%, 36% 40%;
 }
 
 .trail-icon path {
@@ -390,35 +390,41 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.reduce-motion) :is(.trail-chip:hover, .trail-chip:focus-visible)
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
     .trail-icon[data-motion="pen"] {
     animation: trail-pen 2.3s infinite;
   }
 
-  html:not(.reduce-motion) :is(.trail-chip:hover, .trail-chip:focus-visible)
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
     .trail-icon[data-motion="braces"]
     path:nth-of-type(2) {
     animation: trail-brace-left 1.85s infinite;
   }
 
-  html:not(.reduce-motion) :is(.trail-chip:hover, .trail-chip:focus-visible)
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
     .trail-icon[data-motion="braces"]
     path:nth-of-type(3) {
     animation: trail-brace-right 1.85s infinite;
   }
 
-  html:not(.reduce-motion) :is(.trail-chip:hover, .trail-chip:focus-visible)
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
     .trail-icon[data-motion="shutter"] {
     animation: trail-shutter 1.5s infinite;
   }
 
-  html:not(.reduce-motion) :is(.trail-chip:hover, .trail-chip:focus-visible)
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
     .trail-icon[data-motion="joystick"]
     .trail-icon-stick {
     animation: trail-stick 2s infinite;
   }
 
-  html:not(.reduce-motion) :is(.trail-chip:hover, .trail-chip:focus-visible)
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
     .trail-icon[data-motion="star"] {
     animation: trail-star 2.2s infinite;
   }

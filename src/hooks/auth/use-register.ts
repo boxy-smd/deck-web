@@ -7,8 +7,9 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import {
+  usersControllerLogin,
+  usersControllerUploadProfileImage,
   useUsersControllerRegister,
-  useUsersControllerUploadProfileImage,
 } from '@/http/api'
 
 const registerFormSchema = z.object({
@@ -63,6 +64,26 @@ function getRegisterErrorMessage(error: unknown) {
   return text || 'Não foi possível criar a conta. Tente novamente.'
 }
 
+/** Only the profile owner can upload the photo, so it needs their token. */
+async function uploadProfileImage(
+  { email, password, username }: RegisterFormSchema,
+  file: File,
+) {
+  const { token } = await usersControllerLogin({ email, password })
+
+  await usersControllerUploadProfileImage(
+    username,
+    { file },
+    {
+      // These replace the default headers of the request, so both are needed
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  )
+}
+
 export function useRegister() {
   const router = useRouter()
 
@@ -85,7 +106,6 @@ export function useRegister() {
   }
 
   const { mutateAsync: registerStudent } = useUsersControllerRegister()
-  const { mutateAsync: uploadImage } = useUsersControllerUploadProfileImage()
 
   const registerMutation = useMutation({
     mutationFn: handleRegister,
@@ -133,12 +153,7 @@ export function useRegister() {
     // 2. Upload Profile Image if exists
     if (data.profileImage) {
       try {
-        await uploadImage({
-          username: data.username,
-          data: {
-            file: data.profileImage,
-          },
-        })
+        await uploadProfileImage(data, data.profileImage)
       } catch (error) {
         // A conta já foi criada; a foto pode ser enviada depois no perfil.
         console.error('Failed to upload profile image:', error)

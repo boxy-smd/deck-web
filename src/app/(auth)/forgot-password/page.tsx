@@ -1,151 +1,87 @@
 'use client'
 
-import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronLeft, MailCheck } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
-import { useForm } from 'react-hook-form'
-import { z } from 'zod'
-import authWidget from '@/assets/widgets/authWidgets/authWidget.svg'
-import loginWidget from '@/assets/widgets/authWidgets/loginWidget.svg'
+import { AuthShell } from '@/components/auth/auth-shell'
+import { FieldError } from '@/components/auth/field-error'
 import { Button } from '@/components/ui/button'
-import { FieldError, FieldLabel } from '@/components/ui/form-field'
+import { InlineErrorNotice } from '@/components/ui/inline-error-notice'
 import { Input } from '@/components/ui/input'
-import { useUsersControllerForgotPassword } from '@/http/api'
-
-const forgotPasswordSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, 'Insira seu e-mail institucional')
-    .regex(/^[^\s@]+@alu\.ufc\.br$/, 'Insira um e-mail institucional'),
-})
-
-type ForgotPasswordSchema = z.infer<typeof forgotPasswordSchema>
+import { Label } from '@/components/ui/label'
+import { useForgotPassword } from '@/hooks/auth/use-forgot-password'
 
 export default function ForgotPassword() {
-  const {
-    register,
-    handleSubmit,
-    trigger,
-    getValues,
-    formState: { errors, isValid },
-  } = useForm<ForgotPasswordSchema>({
-    resolver: zodResolver(forgotPasswordSchema),
-    mode: 'onChange',
-  })
+  const { register, errors, isReady, onSubmit, isPending, isSuccess, isError } =
+    useForgotPassword()
 
-  const forgotPassword = useUsersControllerForgotPassword()
+  if (isSuccess) {
+    return (
+      <AuthShell
+        isResult
+        title="Confira seu e-mail"
+        description="Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha. Ele vale por 1 hora."
+      >
+        <p className="pt-5 text-deck-secondary-text text-sm leading-normal">
+          Não chegou? Olhe a caixa de spam. Se precisar, peça outro link depois
+          de um minuto.
+        </p>
 
-  function onSubmit({ email }: ForgotPasswordSchema) {
-    forgotPassword.mutate({ data: { email } })
+        <Button asChild variant="dark" className="mt-auto w-full">
+          <Link href="/login">Voltar para o login</Link>
+        </Button>
+      </AuthShell>
+    )
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-deck-bg px-3 py-6 lg:px-0 lg:py-0">
-      <div className="mr-16 hidden h-[570px] w-60 lg:block">
-        <Image src={authWidget} width={240} height={570} alt="" />
-      </div>
-
-      <div className="flex min-h-[610px] w-full max-w-[420px] flex-col rounded-md border border-deck-border bg-deck-bg px-6 pt-7 pb-7 lg:px-8 lg:pt-9 lg:pb-8">
-        <Link
-          href="/login"
-          aria-label="Voltar para o login"
-          className="absolute top-5 left-5 flex h-10 w-10 items-center justify-center rounded-full hover:bg-deck-clear-tone"
-        >
-          <ChevronLeft size={24} className="text-deck-darkest" />
-        </Link>
-
-        {forgotPassword.isSuccess ? (
-          <div className="flex grow flex-col justify-between">
-            <div>
-              <MailCheck size={40} className="text-deck-darkest" />
-              <h1 className="pt-5 font-semibold text-[32px] text-deck-darkest leading-none">
-                Confira seu e-mail
-              </h1>
-              <p className="pt-3 text-base text-deck-secondary-text leading-tight">
-                Se existir uma conta com{' '}
-                <strong className="font-semibold text-deck-darkest">
-                  {getValues('email')}
-                </strong>
-                , enviamos um link para criar uma nova senha. Ele vale por 1
-                hora.
-              </p>
-              <p className="pt-3 text-deck-secondary-text text-sm leading-tight">
-                Não chegou? Olhe a caixa de spam ou peça outro link.
-              </p>
-            </div>
-
-            <div>
-              <Button
-                type="button"
-                size="lg"
-                className="w-full"
-                onClick={() => forgotPassword.reset()}
-              >
-                Enviar outro link
-              </Button>
-              <Button asChild variant="dark" size="lg" className="mt-4 w-full">
-                <Link href="/login">Voltar para o login</Link>
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="flex grow flex-col justify-between"
+    <AuthShell
+      title="Esqueceu a senha?"
+      description="Informe o e-mail da sua conta e enviaremos um link para criar uma nova."
+    >
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="flex grow flex-col justify-between pt-8"
+      >
+        <div>
+          <Label
+            htmlFor="email"
+            className="font-normal text-deck-secondary-text"
           >
-            <div>
-              <h1 className="font-semibold text-[32px] text-deck-darkest leading-none">
-                Esqueci a senha
-              </h1>
-              <p className="pt-3 text-base text-deck-secondary-text leading-tight">
-                Informe seu e-mail institucional e enviaremos um link para você
-                criar uma nova senha.
-              </p>
+            E-mail Institucional
+          </Label>
 
-              <div className="flex w-full flex-col gap-3 pt-10">
-                <FieldLabel htmlFor="email">E-mail Institucional *</FieldLabel>
-                <div className="flex flex-col gap-2">
-                  <Input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="Insira seu e-mail"
-                    variant={errors.email ? 'error' : 'default'}
-                    aria-invalid={!!errors.email}
-                    {...register('email', { onBlur: () => trigger('email') })}
-                  />
-                  <FieldError>
-                    {errors.email?.message ||
-                      (forgotPassword.isError &&
-                        'Não foi possível enviar agora. Tente de novo.')}
-                  </FieldError>
-                </div>
-              </div>
-            </div>
+          <Input
+            id="email"
+            className="mt-2"
+            variant={errors.email ? 'error' : 'default'}
+            type="email"
+            autoComplete="email"
+            placeholder="Insira seu e-mail"
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby="email-error"
+            {...register('email')}
+          />
 
-            <div>
-              <Button
-                className="w-full"
-                variant="dark"
-                type="submit"
-                size="lg"
-                disabled={!isValid || forgotPassword.isPending}
-              >
-                {forgotPassword.isPending ? 'Enviando…' : 'Enviar link'}
-              </Button>
-              <Button asChild size="lg" className="mt-4 w-full">
-                <Link href="/login">Lembrei a senha</Link>
-              </Button>
-            </div>
-          </form>
-        )}
-      </div>
+          <FieldError id="email-error" message={errors.email?.message} />
 
-      <div className="ml-16 hidden min-h-[570px] w-64 lg:block">
-        <Image src={loginWidget} width={257} height={570} alt="" />
-      </div>
-    </main>
+          {isError && (
+            <InlineErrorNotice
+              className="mt-5"
+              textSize="sm"
+              message="Não foi possível enviar o pedido. Tente de novo em instantes."
+            />
+          )}
+        </div>
+
+        <Button
+          className="w-full"
+          variant="dark"
+          type="submit"
+          disabled={!isReady || isPending}
+        >
+          {isPending ? 'Enviando...' : 'Enviar link'}
+        </Button>
+      </form>
+    </AuthShell>
   )
 }

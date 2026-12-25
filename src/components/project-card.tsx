@@ -45,7 +45,8 @@ export function ProjectCard({
     // carta. Na prévia da publicação, que não é link, ele fica parado.
     <div
       data-project-card
-      className="relative h-auto min-h-[496px] w-full max-w-[332px] rounded-xl border-2 border-deck-border bg-deck-bg p-5 in-[a:focus-visible]:shadow-[0_12px_24px_-14px_rgb(31_0_46/0.35)] in-[a:hover]:shadow-[0_12px_24px_-14px_rgb(31_0_46/0.35)] transition-[translate,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:in-[a:focus-visible]:-translate-y-1 motion-safe:in-[a:hover]:-translate-y-1">
+      className="relative h-auto min-h-[496px] w-full max-w-[332px] rounded-xl border-2 border-deck-border bg-deck-bg p-5 in-[a:focus-visible]:shadow-[0_12px_24px_-14px_rgb(31_0_46/0.35)] in-[a:hover]:shadow-[0_12px_24px_-14px_rgb(31_0_46/0.35)] transition-[translate,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:in-[a:focus-visible]:-translate-y-1 motion-safe:in-[a:hover]:-translate-y-1"
+    >
       <div
         className={cn(
           'absolute top-0 left-0 z-10 flex size-14 items-center justify-center rounded-full border-8 border-deck-bg p-1',

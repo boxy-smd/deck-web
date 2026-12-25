@@ -4,13 +4,7 @@ import { ArrowUp, ListFilter } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import {
-  type CSSProperties,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import homeWidget from '@/assets/widgets/homeWidget.svg'
 import projectPostWidget from '@/assets/widgets/projectPostWidget.svg'
 import {
@@ -19,6 +13,7 @@ import {
 } from '@/components/animated-trail-icon'
 import { FilterButton } from '@/components/filter/filter-button'
 import { Filter } from '@/components/filter/filter-projects'
+import { LoadMoreButton } from '@/components/load-more-button'
 import { ProjectCard } from '@/components/project-card'
 import {
   Popover,
@@ -30,11 +25,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { WelcomeBanner } from '@/components/welcome-banner'
 import { useAuthenticatedStudent } from '@/contexts/hooks/use-authenticated-student'
 import { useTagsDependencies } from '@/contexts/hooks/use-tags-dependencies'
-import type { Post } from '@/entities/project'
-import {
-  useProjectsControllerFetchPosts,
-  useProjectsControllerFilterPosts,
-} from '@/http/api'
+import { usePostsFeed } from '@/hooks/project/use-posts-feed'
 import { isMotionReduced } from '@/lib/motion'
 import { revealOnScroll } from '@/lib/reveal-on-scroll'
 import { getMultiTrailConfig, getTrailConfig } from '@/lib/trails-config'
@@ -59,62 +50,23 @@ export default function Home() {
   const [filterParams, setFilterParams] = useState<string>('')
   const feedRef = useRef<HTMLDivElement | null>(null)
 
-  const handleFilterPostsByTrail = useCallback(
-    (posts: Post[]) => {
-      return posts.filter(post => {
-        if (selectedTrails.length < 1) {
-          return post
-        }
-
-        return post.trails.some(trail => selectedTrails.includes(trail.name))
-      })
-    },
-    [selectedTrails],
-  )
-
-  /* 
-    Mapping:
-    - fetchPosts -> useProjectsControllerFetchPosts
-    - filterPosts -> useProjectsControllerFilterPosts
-  */
+  const searchFilters = new URLSearchParams(filterParams)
+  for (const trail of trails.data) {
+    if (selectedTrails.includes(trail.name)) {
+      searchFilters.append('trailsIds', trail.id)
+    }
+  }
 
   const {
-    data: allPostsData,
-    isLoading: isLoadingAll,
-    isFetching: isFetchingAll,
-  } =
-    useProjectsControllerFetchPosts({
-      query: {
-        enabled: !filterParams,
-        placeholderData: previousData => previousData,
-      },
-    })
-
-  const {
-    data: filteredPostsData,
-    isLoading: isLoadingFiltered,
-    isFetching: isFetchingFiltered,
-  } =
-    useProjectsControllerFilterPosts({
-      request: {
-        params: new URLSearchParams(filterParams),
-      },
-      query: {
-        enabled: !!filterParams,
-        queryKey: ['/posts/search', filterParams || ''],
-        placeholderData: previousData => previousData,
-      },
-    })
-
-  // Casting because Orval types might miss internal fields like 'comments' etc if used in Post
-  const allPosts = allPostsData?.posts as unknown as Post[] | undefined
-  const filteredPosts = filteredPostsData?.posts as unknown as
-    | Post[]
-    | undefined
-
-  const projects = filterParams ? filteredPosts : allPosts
-  const isLoadingProjects = filterParams ? isLoadingFiltered : isLoadingAll
-  const isFetchingProjects = filterParams ? isFetchingFiltered : isFetchingAll
+    posts: projectsToDisplay,
+    isLoading: isLoadingProjects,
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    hasNextPage,
+    fetchNextPage,
+  } = usePostsFeed({ filters: searchFilters })
+  const isFetchingProjects = isFetching && !isFetchingNextPage
 
   function toggleTrail(trailName: string) {
     if (selectedTrails.includes(trailName)) {
@@ -147,7 +99,6 @@ export default function Home() {
     })
   }
 
-
   // Botão "Explorar" do banner: desce até o feed.
   const handleScrollToFeed = () => {
     if (feedRef.current) {
@@ -166,8 +117,8 @@ export default function Home() {
     applyFiltersOnURL(filters)
   }
 
-  const projectsToDisplay = (projects && handleFilterPostsByTrail(projects)) || []
-  const showInitialSkeleton = isLoadingProjects && projectsToDisplay.length === 0
+  const showInitialSkeleton =
+    isLoadingProjects && projectsToDisplay.length === 0
 
   const postsLeftColumn = projectsToDisplay.filter(
     (_, index) => index % 3 === 0,
@@ -214,9 +165,7 @@ export default function Home() {
   return (
     <>
       {/* Some quando o usuário loga. */}
-      {showWelcome && (
-        <WelcomeBanner onExplore={handleScrollToFeed} />
-      )}
+      {showWelcome && <WelcomeBanner onExplore={handleScrollToFeed} />}
 
       {/* Feed */}
       <div
@@ -274,9 +223,7 @@ export default function Home() {
                     <AnimatedTrailIcon
                       icon={Icon}
                       motion={
-                        isSMDOverride
-                          ? 'star'
-                          : getTrailIconMotion(option.name)
+                        isSMDOverride ? 'star' : getTrailIconMotion(option.name)
                       }
                       className="h-4 w-4 md:h-[18px] md:w-[18px]"
                       innerColor={isSelected ? '#fff' : color}
@@ -340,7 +287,9 @@ export default function Home() {
         <div
           className={cn(
             'col-span-full hidden grid-cols-1 gap-5 transition-opacity md:grid md:grid-cols-2 lg:grid-cols-3',
-            isFetchingProjects && !showInitialSkeleton ? 'opacity-70' : 'opacity-100',
+            isFetchingProjects && !showInitialSkeleton
+              ? 'opacity-70'
+              : 'opacity-100',
           )}
           aria-busy={isFetchingProjects}
         >
@@ -450,6 +399,14 @@ export default function Home() {
                 ))}
           </div>
         </div>
+
+        {hasNextPage && (
+          <LoadMoreButton
+            isLoading={isFetchingNextPage}
+            hasError={isFetchNextPageError}
+            onLoadMore={fetchNextPage}
+          />
+        )}
 
         {showScrollToTop && (
           <button

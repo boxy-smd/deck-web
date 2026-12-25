@@ -40,7 +40,7 @@ export function GlobalStateSync({ children }: GlobalStateSyncProps) {
     setError: setTagsError,
   } = useTagsStore()
 
-const {
+  const {
     data: profile,
     isLoading: isAuthLoading,
     error: authError,

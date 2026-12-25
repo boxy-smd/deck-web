@@ -67,10 +67,7 @@ export function SearchInputWithFilters() {
     }
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        rootRef.current &&
-        !rootRef.current.contains(event.target as Node)
-      ) {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
         setShowDropdown(false)
       }
     }
@@ -136,7 +133,11 @@ export function SearchInputWithFilters() {
               <button
                 key={filter.id}
                 className={`flex w-full cursor-pointer items-center gap-1 border-slate-200 border-t px-2 py-2.5 text-left text-deck-darkest transition-[opacity,translate,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] first:border-t-0 hover:bg-slate-100 ${showDropdown ? 'translate-y-0 opacity-100' : '-translate-y-1.5 opacity-0'} ${activeFilter === filter.id ? 'bg-slate-100' : ''}`}
-                style={{ transitionDelay: showDropdown ? `${60 + index * 50}ms` : '0ms' }}
+                style={{
+                  transitionDelay: showDropdown
+                    ? `${60 + index * 50}ms`
+                    : '0ms',
+                }}
                 onClick={() => handleFilterClick(filter.id)}
                 type="button"
               >

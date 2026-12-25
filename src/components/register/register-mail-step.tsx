@@ -35,7 +35,8 @@ export function RegisterMailStep({ onGoToNextStep }: RegisterMailProps) {
   const isFormValid =
     !hasStepErrors && Boolean(email && password && confirmPassword)
 
-  const passwordsDiffer = Boolean(confirmPassword) && password !== confirmPassword
+  const passwordsDiffer =
+    Boolean(confirmPassword) && password !== confirmPassword
   const confirmErrorMessage = errors.confirmPassword?.message
   const isConfirmTouched = Boolean(touchedFields.confirmPassword)
 

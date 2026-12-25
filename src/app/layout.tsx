@@ -66,10 +66,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: motionBootScript }}
         />
       </head>
-      <body
-        className="overflow-x-hidden"
-        suppressHydrationWarning={true}
-      >
+      <body className="overflow-x-hidden" suppressHydrationWarning={true}>
         <NuqsAdapter>
           <QueryProvider>
             <NextAuthSessionProvider>
