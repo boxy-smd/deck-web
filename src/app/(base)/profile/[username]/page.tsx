@@ -10,6 +10,7 @@ import { ProjectCard } from '@/components/project-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Profile } from '@/entities/profile'
 import { useUsersControllerGetProfile } from '@/http/api'
+import { revealOnScroll } from '@/lib/reveal-on-scroll'
 
 export default function ProfilePage() {
   const { username } = useParams<{
@@ -63,6 +64,8 @@ export default function ProfilePage() {
               ))
             : postsMidColumn?.map(post => (
                 <Link
+                  data-card-expand
+                  ref={revealOnScroll}
                   key={post.id}
                   href={`/projects/${post.id}`}
                   className="flex justify-center"
@@ -92,6 +95,8 @@ export default function ProfilePage() {
               ))
             : postsLeftColumn?.map(post => (
                 <Link
+                  data-card-expand
+                  ref={revealOnScroll}
                   key={post.id}
                   href={`/projects/${post.id}`}
                   className="flex justify-center"

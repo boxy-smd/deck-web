@@ -8,16 +8,9 @@ import {
   Plus,
   X,
 } from 'lucide-react'
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useState,
-} from 'react'
-import Cropper, { type Area } from 'react-easy-crop'
-import 'react-easy-crop/react-easy-crop.css'
+import { type ChangeEvent, useEffect, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
+import { ImageCropDialog } from '@/components/image-crop-dialog'
 import {
   Command,
   CommandEmpty,
@@ -26,14 +19,6 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { InlineErrorNotice } from '@/components/ui/inline-error-notice'
 import {
   Popover,
@@ -74,19 +59,6 @@ export interface ProjectPageProps {
 
 const CROP_OUTPUT_WIDTH = 1720
 const CROP_OUTPUT_HEIGHT = 600
-const CROP_MIN_ZOOM = 1
-const CROP_MAX_ZOOM = 3
-
-function loadImage(src: string) {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = () =>
-      reject(new Error('Falha ao carregar imagem para recorte'))
-    img.src = src
-  })
-}
-
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: This component is complex by nature
 export function RegisterProjectStep({
   onNextStep,
@@ -119,12 +91,7 @@ export function RegisterProjectStep({
   const [localBannerObjectUrl, setLocalBannerObjectUrl] = useState<
     string | null
   >(null)
-  const [cropperOpen, setCropperOpen] = useState(false)
-  const [cropperSourceUrl, setCropperSourceUrl] = useState<string | null>(null)
-  const [cropperFileName, setCropperFileName] = useState('banner.png')
-  const [cropZoom, setCropZoom] = useState(CROP_MIN_ZOOM)
-  const [cropPosition, setCropPosition] = useState({ x: 0, y: 0 })
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null)
+  const [cropFile, setCropFile] = useState<File | null>(null)
 
   const selectedTrails = watch('trailsIds') || []
   const selectedProfessors = watch('professorsIds') || []
@@ -164,126 +131,15 @@ export function RegisterProjectStep({
       : [cn('text-deck-secondary-text'), cn('bg-deck-bg-button'), '#70677B']
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    if (!event.target.files?.[0]) {
-      return
-    }
-
-    const file = event.target.files[0]
-    const objectUrl = URL.createObjectURL(file)
+    const file = event.target.files?.[0]
     event.target.value = ''
 
-    setCropperFileName(file.name || 'banner.png')
-    setCropperSourceUrl(current => {
-      if (current) {
-        URL.revokeObjectURL(current)
-      }
-
-      return objectUrl
-    })
-    setCropZoom(CROP_MIN_ZOOM)
-    setCropPosition({ x: 0, y: 0 })
-    setCroppedAreaPixels(null)
-    setCropperOpen(true)
+    if (file) {
+      setCropFile(file)
+    }
   }
 
-  function handleCropZoomChange(value: number) {
-    const normalizedValue = Math.min(
-      CROP_MAX_ZOOM,
-      Math.max(CROP_MIN_ZOOM, value),
-    )
-    setCropZoom(normalizedValue)
-  }
-
-  const handleCropComplete = useCallback((_: Area, areaPixels: Area) => {
-    setCroppedAreaPixels(areaPixels)
-  }, [])
-
-  function handleCropAreaKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const moveBy = event.shiftKey ? 24 : 8
-    let nextPosition = cropPosition
-
-    if (event.key === 'ArrowLeft') {
-      nextPosition = { x: cropPosition.x - moveBy, y: cropPosition.y }
-    } else if (event.key === 'ArrowRight') {
-      nextPosition = { x: cropPosition.x + moveBy, y: cropPosition.y }
-    } else if (event.key === 'ArrowUp') {
-      nextPosition = { x: cropPosition.x, y: cropPosition.y - moveBy }
-    } else if (event.key === 'ArrowDown') {
-      nextPosition = { x: cropPosition.x, y: cropPosition.y + moveBy }
-    } else {
-      return
-    }
-
-    event.preventDefault()
-    setCropPosition(nextPosition)
-  }
-
-  function closeCropper() {
-    setCropperOpen(false)
-    setCropZoom(CROP_MIN_ZOOM)
-    setCropPosition({ x: 0, y: 0 })
-    setCroppedAreaPixels(null)
-    setCropperSourceUrl(current => {
-      if (current) {
-        URL.revokeObjectURL(current)
-      }
-
-      return null
-    })
-  }
-
-  async function applyBannerCrop() {
-    if (!(cropperSourceUrl && croppedAreaPixels)) {
-      return
-    }
-
-    const image = await loadImage(cropperSourceUrl)
-    const canvas = document.createElement('canvas')
-    canvas.width = CROP_OUTPUT_WIDTH
-    canvas.height = CROP_OUTPUT_HEIGHT
-
-    const context = canvas.getContext('2d')
-
-    if (!context) {
-      return
-    }
-
-    const sourceX = Math.max(0, Math.round(croppedAreaPixels.x))
-    const sourceY = Math.max(0, Math.round(croppedAreaPixels.y))
-    const sourceWidth = Math.min(
-      image.naturalWidth - sourceX,
-      Math.round(croppedAreaPixels.width),
-    )
-    const sourceHeight = Math.min(
-      image.naturalHeight - sourceY,
-      Math.round(croppedAreaPixels.height),
-    )
-
-    context.drawImage(
-      image,
-      sourceX,
-      sourceY,
-      sourceWidth,
-      sourceHeight,
-      0,
-      0,
-      canvas.width,
-      canvas.height,
-    )
-
-    const blob = await new Promise<Blob | null>(resolve => {
-      canvas.toBlob(resolve, 'image/jpeg', 0.92)
-    })
-
-    if (!blob) {
-      return
-    }
-
-    const fileNameBase = cropperFileName.replace(/\.[^.]+$/, '') || 'banner'
-    const croppedFile = new File([blob], `${fileNameBase}-crop.jpg`, {
-      type: 'image/jpeg',
-    })
-
+  function applyBannerCrop(croppedFile: File) {
     const objectUrl = URL.createObjectURL(croppedFile)
 
     setValue('banner', croppedFile, {
@@ -298,8 +154,7 @@ export function RegisterProjectStep({
 
       return objectUrl
     })
-
-    closeCropper()
+    setCropFile(null)
   }
 
   const [hasSecondProfessor, setHasSecondProfessor] = useState(
@@ -408,125 +263,17 @@ export function RegisterProjectStep({
         type="file"
       />
 
-      <Dialog open={cropperOpen} onOpenChange={open => !open && closeCropper()}>
-        <DialogContent className="max-h-[90vh] w-[calc(100vw-1rem)] max-w-3xl gap-4 overflow-y-auto p-4 sm:w-full sm:p-6">
-          <DialogHeader>
-            <DialogTitle>Recortar banner</DialogTitle>
-            <DialogDescription className="text-sm sm:text-base">
-              Arraste para reposicionar e use o zoom para ajustar a imagem antes
-              do upload.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-3">
-            <div
-              className="relative h-[40vw] max-h-[260px] min-h-[170px] w-full overflow-hidden rounded-md border border-deck-border bg-slate-200 sm:aspect-[43/15] sm:h-auto"
-              role="application"
-              aria-label="Área de recorte do banner. Arraste para mover e use as setas do teclado para ajuste fino."
-              onKeyDown={handleCropAreaKeyDown}
-            >
-              {cropperSourceUrl && (
-                <Cropper
-                  image={cropperSourceUrl}
-                  crop={cropPosition}
-                  zoom={cropZoom}
-                  aspect={CROP_OUTPUT_WIDTH / CROP_OUTPUT_HEIGHT}
-                  minZoom={CROP_MIN_ZOOM}
-                  maxZoom={CROP_MAX_ZOOM}
-                  objectFit="horizontal-cover"
-                  restrictPosition
-                  showGrid
-                  zoomWithScroll
-                  style={{
-                    containerStyle: {
-                      background:
-                        'linear-gradient(180deg, rgba(230,233,242,0.85) 0%, rgba(219,224,236,0.85) 100%)',
-                    },
-                    cropAreaStyle: {
-                      border: '2px solid rgba(20, 22, 28, 0.35)',
-                      boxShadow: '0 0 0 9999em rgba(11, 15, 25, 0.35)',
-                    },
-                    mediaStyle: {
-                      filter: 'saturate(1.02) contrast(1.01)',
-                    },
-                  }}
-                  onCropChange={setCropPosition}
-                  onZoomChange={setCropZoom}
-                  onCropComplete={handleCropComplete}
-                />
-              )}
-            </div>
-
-            <div className="flex items-center gap-2.5 sm:gap-3">
-              <Label
-                htmlFor="banner-zoom"
-                className="shrink-0 text-deck-secondary-text text-xs"
-              >
-                Zoom
-              </Label>
-
-              <Button
-                type="button"
-                variant="default"
-                size="icon"
-                onClick={() => handleCropZoomChange(cropZoom - 0.1)}
-                className="size-8 shrink-0 rounded-md"
-                aria-label="Diminuir zoom"
-              >
-                <Minus className="size-4" />
-              </Button>
-
-              <input
-                id="banner-zoom"
-                type="range"
-                min={CROP_MIN_ZOOM}
-                max={CROP_MAX_ZOOM}
-                step={0.01}
-                value={cropZoom}
-                onChange={event =>
-                  handleCropZoomChange(Number(event.target.value))
-                }
-                className="h-2 w-full min-w-0 cursor-pointer accent-deck-darkest"
-              />
-
-              <Button
-                type="button"
-                variant="default"
-                size="icon"
-                onClick={() => handleCropZoomChange(cropZoom + 0.1)}
-                className="size-8 shrink-0 rounded-md"
-                aria-label="Aumentar zoom"
-              >
-                <Plus className="size-4" />
-              </Button>
-            </div>
-            <p className="text-deck-secondary-text text-xs">
-              Dica: use as setas para mover a imagem (Shift + seta para mover
-              mais rápido).
-            </p>
-          </div>
-
-          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
-            <Button
-              type="button"
-              variant="default"
-              onClick={closeCropper}
-              className="w-full sm:w-auto"
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              variant="dark"
-              onClick={applyBannerCrop}
-              disabled={!croppedAreaPixels}
-              className="w-full sm:w-auto"
-            >
-              Aplicar recorte
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ImageCropDialog
+        file={cropFile}
+        variant="banner"
+        outputWidth={CROP_OUTPUT_WIDTH}
+        outputHeight={CROP_OUTPUT_HEIGHT}
+        title="Recortar banner"
+        description="Arraste para reposicionar e use o zoom para ajustar a imagem antes do upload."
+        areaLabel="Área de recorte do banner. Arraste para mover e use as setas do teclado para ajuste fino."
+        onCancel={() => setCropFile(null)}
+        onApply={applyBannerCrop}
+      />
 
       <div className="flex w-full flex-col items-start gap-2">
         <Label

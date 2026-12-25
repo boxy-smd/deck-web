@@ -92,6 +92,21 @@
   ::file-selector-button {
     border-color: var(--color-gray-200, currentcolor);
   }
+
+  /* Affordance de dedo em tudo que é clicável. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([data-disabled]),
+  [role="option"]:not([data-disabled]),
+  [role="tab"]:not([data-disabled]),
+  [role="checkbox"]:not([data-disabled]),
+  [role="radio"]:not([data-disabled]),
+  [role="switch"]:not(:disabled),
+  summary,
+  label[for],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
 ::-webkit-scrollbar {
@@ -309,4 +324,437 @@
   .rich-text-content.rich-text-content--post h3 {
     font-size: 1.06rem;
   }
+}
+
+/* Chips de trilha (e o botão Filtros): ao selecionar, a cor nasce como uma
+   bolinha no centro e cresce até preencher o chip. Ao desmarcar, encolhe. */
+.trail-chip,
+.fill-chip {
+  position: relative;
+  isolation: isolate;
+}
+
+.fill-chip {
+  --trail-fill: var(--color-slate-600);
+}
+
+:is(.trail-chip, .fill-chip)::before {
+  content: "";
+  position: absolute;
+  /* cobre também a borda de 1px do chip */
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--trail-fill);
+  clip-path: circle(0% at 50% 50%);
+  transition:
+    clip-path 240ms cubic-bezier(0.4, 0, 1, 1),
+    background-color 240ms ease;
+  pointer-events: none;
+}
+
+.trail-chip[data-state="on"]::before,
+.fill-chip:is([data-state="open"], [data-filled="true"])::before {
+  clip-path: circle(72% at 50% 50%);
+  transition:
+    clip-path 380ms cubic-bezier(0.33, 1, 0.68, 1),
+    background-color 240ms ease;
+}
+
+/* Ícones dos chips de trilha: o mesmo movimento dos ícones do botão
+   "Novo Projeto". Rodam só em hover (ou foco pelo teclado). */
+.trail-icon {
+  --trail-stick:
+    36% 0, 64% 0, 64% 40%, 59% 40%, 59% 52%, 41% 52%, 41% 40%, 36% 40%;
+}
+
+.trail-icon path {
+  transition: fill 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trail-icon-stick {
+  clip-path: polygon(var(--trail-stick));
+  transform-origin: 50% 52%;
+}
+
+.trail-icon-base {
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    var(--trail-stick)
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
+    .trail-icon[data-motion="pen"] {
+    animation: trail-pen 2.3s infinite;
+  }
+
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
+    .trail-icon[data-motion="braces"]
+    path:nth-of-type(2) {
+    animation: trail-brace-left 1.85s infinite;
+  }
+
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
+    .trail-icon[data-motion="braces"]
+    path:nth-of-type(3) {
+    animation: trail-brace-right 1.85s infinite;
+  }
+
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
+    .trail-icon[data-motion="shutter"] {
+    animation: trail-shutter 1.5s infinite;
+  }
+
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
+    .trail-icon[data-motion="joystick"]
+    .trail-icon-stick {
+    animation: trail-stick 2s infinite;
+  }
+
+  html:not(.reduce-motion)
+    :is(.trail-chip:hover, .trail-chip:focus-visible)
+    .trail-icon[data-motion="star"] {
+    animation: trail-star 2.2s infinite;
+  }
+}
+
+/* Cada balanço parte do repouso e volta a ele, como uma senoide. */
+@keyframes trail-pen {
+  0% {
+    rotate: 0deg;
+    animation-timing-function: ease-out;
+  }
+  25% {
+    rotate: 13deg;
+    animation-timing-function: ease-in-out;
+  }
+  75% {
+    rotate: -13deg;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
+@keyframes trail-stick {
+  0% {
+    rotate: 0deg;
+    animation-timing-function: ease-out;
+  }
+  25% {
+    rotate: 17deg;
+    animation-timing-function: ease-in-out;
+  }
+  75% {
+    rotate: -17deg;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
+@keyframes trail-brace-left {
+  0% {
+    translate: 0;
+    animation-timing-function: ease-out;
+  }
+  25% {
+    translate: -2.5px;
+    animation-timing-function: ease-in-out;
+  }
+  75% {
+    translate: 0.6px;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    translate: 0;
+  }
+}
+
+@keyframes trail-brace-right {
+  0% {
+    translate: 0;
+    animation-timing-function: ease-out;
+  }
+  25% {
+    translate: 2.5px;
+    animation-timing-function: ease-in-out;
+  }
+  75% {
+    translate: -0.6px;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    translate: 0;
+  }
+}
+
+/* O obturador tem 6 lâminas: girar 60° e recomeçar não dá salto. */
+@keyframes trail-shutter {
+  0% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  62%,
+  100% {
+    rotate: 60deg;
+  }
+}
+
+@keyframes trail-star {
+  0%,
+  100% {
+    rotate: 0deg;
+    scale: 1;
+    animation-timing-function: ease-in-out;
+  }
+  50% {
+    rotate: 45deg;
+    scale: 1.12;
+    animation-timing-function: ease-in-out;
+  }
+}
+
+/* Blocos de código (editor e página do projeto), no estilo do Notion:
+   uma área escura separada do texto, com linguagem e botão de copiar. */
+.code-block,
+.rich-text-content pre {
+  --code-bg: #252525;
+  --code-text: #e6e6e6;
+  position: relative;
+  margin: 1.25rem 0;
+  border-radius: 12px;
+  background-color: var(--code-bg);
+  color: var(--code-text);
+}
+
+.code-block pre,
+.rich-text-content pre {
+  overflow-x: auto;
+  padding: 1.5rem 1.75rem 1.75rem;
+  font-family:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  tab-size: 2;
+  white-space: pre;
+}
+
+.code-block pre {
+  margin: 0;
+  padding-top: 2.75rem;
+}
+
+.code-block code,
+.rich-text-content pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.code-block__bar {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #a3a3a3;
+  font-size: 12px;
+  user-select: none;
+}
+
+.code-block__language {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 6px;
+  padding: 0.25rem 0.375rem;
+  transition: background-color 160ms ease;
+}
+
+.code-block__language:hover {
+  background-color: rgb(255 255 255 / 0.08);
+}
+
+.code-block__language select {
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.code-block__language select option {
+  background-color: #2f2f2f;
+  color: #e6e6e6;
+}
+
+.code-block__hint {
+  margin-left: auto;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.code-block__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  color: inherit;
+  opacity: 0;
+  transition:
+    opacity 160ms ease,
+    background-color 160ms ease;
+}
+
+.code-block__copy:hover {
+  background-color: rgb(255 255 255 / 0.08);
+  color: #fff;
+}
+
+.code-block:hover .code-block__copy,
+.code-block:hover .code-block__hint,
+.code-block:focus-within .code-block__copy {
+  opacity: 1;
+}
+
+/* Cores do realce de sintaxe (classes do highlight.js / lowlight). */
+:is(.code-block, .rich-text-content pre) .hljs-comment,
+:is(.code-block, .rich-text-content pre) .hljs-quote {
+  color: #7f848e;
+  font-style: italic;
+}
+
+:is(.code-block, .rich-text-content pre) .hljs-tag,
+:is(.code-block, .rich-text-content pre) .hljs-name,
+:is(.code-block, .rich-text-content pre) .hljs-keyword,
+:is(.code-block, .rich-text-content pre) .hljs-selector-tag,
+:is(.code-block, .rich-text-content pre) .hljs-meta .hljs-keyword {
+  color: #f0a1bd;
+}
+
+:is(.code-block, .rich-text-content pre) .hljs-attr,
+:is(.code-block, .rich-text-content pre) .hljs-attribute,
+:is(.code-block, .rich-text-content pre) .hljs-selector-class,
+:is(.code-block, .rich-text-content pre) .hljs-selector-id,
+:is(.code-block, .rich-text-content pre) .hljs-property {
+  color: #c7e07a;
+}
+
+:is(.code-block, .rich-text-content pre) .hljs-string,
+:is(.code-block, .rich-text-content pre) .hljs-regexp,
+:is(.code-block, .rich-text-content pre) .hljs-template-tag {
+  color: #d4f08a;
+}
+
+:is(.code-block, .rich-text-content pre) .hljs-tag .hljs-string {
+  color: #8cc8f0;
+}
+
+/* No editor (lowlight) as classes do valor de atributo vêm no mesmo span. */
+.code-block .hljs-tag.hljs-string {
+  color: #8cc8f0;
+}
+
+:is(.code-block, .rich-text-content pre) .hljs-title,
+:is(.code-block, .rich-text-content pre) .hljs-title.function_,
+:is(.code-block, .rich-text-content pre) .hljs-section {
+  color: #b8e986;
+}
+
+:is(.code-block, .rich-text-content pre) .hljs-number,
+:is(.code-block, .rich-text-content pre) .hljs-literal,
+:is(.code-block, .rich-text-content pre) .hljs-built_in,
+:is(.code-block, .rich-text-content pre) .hljs-type,
+:is(.code-block, .rich-text-content pre) .hljs-symbol {
+  color: #f5c071;
+}
+
+:is(.code-block, .rich-text-content pre) .hljs-variable,
+:is(.code-block, .rich-text-content pre) .hljs-params,
+:is(.code-block, .rich-text-content pre) .hljs-subst {
+  color: var(--code-text);
+}
+
+:is(.code-block, .rich-text-content pre) .hljs-meta {
+  color: #9aa5b1;
+}
+
+:is(.code-block, .rich-text-content pre) .hljs-emphasis {
+  font-style: italic;
+}
+
+:is(.code-block, .rich-text-content pre) .hljs-strong {
+  font-weight: 700;
+}
+
+/* Banner de boas-vindas (WelcomeBanner): o texto surge depois da estrela,
+   "UM SÓ" e "DECK" saem de trás dela, e a estrela do título fica girando. */
+.welcome-reveal {
+  display: inline-block;
+  transition:
+    opacity 500ms ease-out var(--reveal-delay, 0ms),
+    translate 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+}
+
+.welcome-banner[data-phase="intro"] .welcome-reveal {
+  opacity: 0;
+  translate: 0 14px;
+}
+
+.welcome-banner[data-phase="intro"] .welcome-reveal--left {
+  translate: 48px 0;
+}
+
+.welcome-banner[data-phase="intro"] .welcome-reveal--right {
+  translate: -48px 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .welcome-star {
+    animation: welcome-star-spin 9s linear infinite;
+  }
+}
+
+@keyframes welcome-star-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* "Remover animações" (menu do perfil): desliga transições e animações. */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: precisa vencer os estilos dos componentes */
+  animation-duration: 0.01ms !important;
+  /* biome-ignore lint/complexity/noImportantStyles: idem */
+  animation-iteration-count: 1 !important;
+  /* biome-ignore lint/complexity/noImportantStyles: idem */
+  transition-duration: 0.01ms !important;
+  /* biome-ignore lint/complexity/noImportantStyles: idem */
+  transition-delay: 0s !important;
+  /* biome-ignore lint/complexity/noImportantStyles: idem */
+  scroll-behavior: auto !important;
 }

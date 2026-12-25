@@ -35,7 +35,7 @@ type ProfileCardProps = Omit<Profile, 'posts' | 'drafts'>
 const editProfileModalSchema = z.object({
   semester: z.number(),
   trails: z.array(z.string()),
-  about: z.string(),
+  about: z.string().max(200, 'Máximo de 200 caracteres'),
   profileImage: z.instanceof(File).optional(),
 })
 
@@ -132,7 +132,8 @@ export function ProfileCard({
   })
 
   return (
-    <div className="flex w-full max-w-[332px] shrink-0 flex-col items-center justify-between rounded-xl border-2 border-slate-200 bg-deck-bg p-4 sm:p-5">
+    // Mesmo tamanho de um card de projeto (ProjectCard): 332 × 496.
+    <div className="flex min-h-[496px] w-full max-w-[332px] shrink-0 flex-col items-center justify-between self-start rounded-xl border-2 border-deck-border bg-deck-bg p-5">
       <div className="flex w-full flex-col items-center justify-center">
         <div className="flex w-full flex-col">
           <div className="flex items-center gap-3 sm:gap-4">
@@ -195,7 +196,7 @@ export function ProfileCard({
             </div>
           </div>
 
-          <p className="pt-4 font-normal text-[15px] text-slate-700 leading-5 sm:pt-5 sm:text-base">
+          <p className="wrap-break-word pt-4 font-normal text-[15px] text-slate-700 leading-5 sm:pt-5 sm:text-base">
             {about}
           </p>
         </div>

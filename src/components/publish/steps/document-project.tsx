@@ -1,7 +1,6 @@
 'use client'
 
 import { mergeAttributes } from '@tiptap/core'
-import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import Image from '@tiptap/extension-image'
 import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -14,15 +13,14 @@ import TaskList from '@tiptap/extension-task-list'
 import TextAlign from '@tiptap/extension-text-align'
 import Underline from '@tiptap/extension-underline'
 import Youtube from '@tiptap/extension-youtube'
+import type { EditorView } from '@tiptap/pm/view'
 import { EditorContent, ReactNodeViewRenderer, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { common, createLowlight } from 'lowlight'
 import { useCallback, useEffect, useState } from 'react'
-import 'highlight.js/styles/atom-one-dark-reasonable.css'
-import type { EditorView } from '@tiptap/pm/view'
 
 import { useFormContext } from 'react-hook-form'
 import { EditorBubbleMenu } from '@/components/publish/editor/bubble-menu'
+import { NotionCodeBlock } from '@/components/publish/editor/code-block'
 import { getStoredImagePreferences } from '@/components/publish/editor/image-preferences'
 import { RichTextImageNodeView } from '@/components/publish/editor/rich-text-image-node-view'
 import { SlashCommand } from '@/components/publish/editor/slash-command'
@@ -180,9 +178,7 @@ export function DocumentProjectStep({
           levels: [1, 2, 3],
         },
       }),
-      CodeBlockLowlight.configure({
-        lowlight: createLowlight(common),
-      }),
+      NotionCodeBlock,
       RichTextImage,
       Link.configure({
         openOnClick: true,

@@ -3,6 +3,9 @@ import type { Metadata } from 'next'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import type { ReactNode } from 'react'
 
+import { CardExpandTransition } from '@/components/card-expand-transition'
+import { PageTransitionOverlay } from '@/components/page-transition-overlay'
+import { motionBootScript } from '@/lib/motion-boot'
 import { QueryProvider } from '@/lib/tanstack-query/query-provider'
 import { GlobalStateSync } from '@/providers/global-state-sync'
 import { NextAuthSessionProvider } from '@/providers/session-provider'
@@ -55,12 +58,21 @@ export default function RootLayout({
   children: ReactNode
 }>) {
   return (
-    <html lang="pt-BR">
+    // A classe reduce-motion pode ser posta pelo script antes da hidratação.
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: script fixo, sem dados do usuário
+          dangerouslySetInnerHTML={{ __html: motionBootScript }}
+        />
+      </head>
       <body className="overflow-x-hidden" suppressHydrationWarning={true}>
         <NuqsAdapter>
           <QueryProvider>
             <NextAuthSessionProvider>
               <GlobalStateSync>{children}</GlobalStateSync>
+              <PageTransitionOverlay />
+              <CardExpandTransition />
             </NextAuthSessionProvider>
           </QueryProvider>
         </NuqsAdapter>

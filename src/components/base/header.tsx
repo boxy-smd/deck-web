@@ -8,7 +8,9 @@ import {
   LogOut,
   Menu,
   PenSquare,
+  Sparkles,
   User2,
+  ZapOff,
 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -18,6 +20,7 @@ import { Suspense } from 'react'
 import Logo from '@/assets/logo.svg'
 import { SearchInputWithFilters } from '@/components/filter/search-input-with-filters'
 import { useAuthenticatedStudent } from '@/contexts/hooks/use-authenticated-student'
+import { setMotionDisabled, useMotionDisabled } from '@/lib/motion'
 import { Button } from '../ui/button'
 import {
   DropdownMenu,
@@ -31,11 +34,19 @@ import {
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu'
 import { ProfileImage } from './profile-image'
+import { PublishProjectButton } from './publish-button/publish-project-button'
 
 export function Header() {
   const { student } = useAuthenticatedStudent()
   const pathname = usePathname()
   const isProjectDetailsPage = /^\/projects\/[^/]+$/.test(pathname)
+  const motionDisabled = useMotionDisabled()
+  const MotionIcon = motionDisabled ? Sparkles : ZapOff
+  const motionLabel = motionDisabled ? 'Ativar animações' : 'Remover animações'
+
+  function toggleMotion() {
+    setMotionDisabled(!motionDisabled)
+  }
 
   async function handleSignOut() {
     await signOut()
@@ -46,7 +57,7 @@ export function Header() {
   }
 
   return (
-    <header className="flex w-full flex-col border-deck-border border-b bg-deck-bg px-3 py-3 md:h-20 md:flex-row md:items-center md:justify-between md:border-b-0 md:px-10 md:py-0">
+    <header className="flex w-full flex-col border-deck-border border-b bg-deck-bg px-3 py-3 md:h-20 md:flex-row md:items-center md:justify-between md:border-b-0 md:px-10 md:py-0 print:hidden">
       <div className="flex w-full items-center justify-between md:w-auto md:justify-start md:gap-10">
         <div className="flex gap-2">
           <Link href="/" className="flex items-center gap-2">
@@ -123,7 +134,7 @@ export function Header() {
                       className="flex items-center gap-2.5"
                     >
                       <PenSquare size={18} className="text-slate-700" />
-                      Publicar Projeto
+                      Novo Projeto
                     </Link>
                   </DropdownMenuItem>
 
@@ -183,6 +194,14 @@ export function Header() {
                   <DropdownMenuSeparator />
 
                   <DropdownMenuItem
+                    onClick={toggleMotion}
+                    className="gap-2.5 rounded-md px-3 py-2.5 focus:bg-slate-100"
+                  >
+                    <MotionIcon size={18} className="text-slate-700" />
+                    {motionLabel}
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
                     onClick={handleSignOut}
                     className="gap-2.5 rounded-md px-3 py-2.5 text-red-600 focus:bg-red-50 focus:text-red-700"
                   >
@@ -214,9 +233,7 @@ export function Header() {
 
       {student.data ? (
         <div className="hidden items-center justify-center gap-5 md:flex">
-          <Button variant="dark" asChild>
-            <Link href="/projects/publish">Publicar Projeto</Link>
-          </Button>
+          <PublishProjectButton />
 
           <DropdownMenu>
             <DropdownMenuTrigger>
@@ -226,7 +243,7 @@ export function Header() {
               />
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent align="end" className="mt-1 w-44">
+            <DropdownMenuContent align="end" className="mt-1 w-52">
               <DropdownMenuItem asChild>
                 <Link
                   href={`/profile/${student.data?.username}`}
@@ -264,6 +281,14 @@ export function Header() {
                   </DropdownMenuSubContent>
                 )}
               </DropdownMenuSub>
+
+              <DropdownMenuItem
+                onClick={toggleMotion}
+                className="flex items-center gap-2"
+              >
+                <MotionIcon size={18} className="text-slate-700" />
+                {motionLabel}
+              </DropdownMenuItem>
 
               <DropdownMenuItem asChild>
                 <Button

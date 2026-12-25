@@ -3,15 +3,18 @@
 import { ArrowUp, ListFilter } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useSession } from 'next-auth/react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import homeWidget from '@/assets/widgets/homeWidget.svg'
 import projectPostWidget from '@/assets/widgets/projectPostWidget.svg'
-import { SMD } from '@/components/assets/smd'
+import {
+  AnimatedTrailIcon,
+  getTrailIconMotion,
+} from '@/components/animated-trail-icon'
 import { FilterButton } from '@/components/filter/filter-button'
 import { Filter } from '@/components/filter/filter-projects'
 import { LoadMoreButton } from '@/components/load-more-button'
 import { ProjectCard } from '@/components/project-card'
-import { Button } from '@/components/ui/button'
 import {
   Popover,
   PopoverContent,
@@ -19,9 +22,12 @@ import {
 } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { WelcomeBanner } from '@/components/welcome-banner'
 import { useAuthenticatedStudent } from '@/contexts/hooks/use-authenticated-student'
 import { useTagsDependencies } from '@/contexts/hooks/use-tags-dependencies'
 import { usePostsFeed } from '@/hooks/project/use-posts-feed'
+import { isMotionReduced } from '@/lib/motion'
+import { revealOnScroll } from '@/lib/reveal-on-scroll'
 import { getMultiTrailConfig, getTrailConfig } from '@/lib/trails-config'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +35,15 @@ import { cn } from '@/lib/utils'
 export default function Home() {
   const { trails } = useTagsDependencies()
   const { student } = useAuthenticatedStudent()
+  const { data: session, status: sessionStatus } = useSession()
+  // Mesmo critério do header ("Entrar"): sem usuário carregado. Espera a
+  // sessão e o /students/me terminarem, para não piscar para quem está logado;
+  // uma sessão com token recusado pela API (expirado) também conta como
+  // deslogado.
+  const showWelcome =
+    sessionStatus !== 'loading' &&
+    !student.data &&
+    (!session?.token || Boolean(student.error))
 
   const [selectedTrails, setSelectedTrails] = useState<string[]>([])
   const [showScrollToTop, setShowScrollToTop] = useState(false)
@@ -84,12 +99,12 @@ export default function Home() {
     })
   }
 
+  // Botão "Explorar" do banner: desce até o feed.
   const handleScrollToFeed = () => {
     if (feedRef.current) {
-      const topPosition = feedRef.current.offsetTop
       window.scrollTo({
-        top: topPosition,
-        behavior: 'smooth', // Adiciona uma rolagem suave
+        top: feedRef.current.offsetTop,
+        behavior: isMotionReduced() ? 'auto' : 'smooth',
       })
     }
   }
@@ -149,35 +164,8 @@ export default function Home() {
 
   return (
     <>
-      {!student.data && (
-        <div className="mt-10 mb-10 h-auto w-full max-w-[1036px] bg-deck-bg px-3 py-6 lg:mt-[111px] lg:mb-[116px] lg:h-[239px] lg:px-0 lg:py-0">
-          <div className="flex h-full w-full flex-col items-center justify-center px-4 lg:px-20">
-            <div className="flex items-center gap-2 rounded-[18px] border border-deck-purple-icon px-3 py-2 font-medium text-deck-purple-icon">
-              <SMD className="size-[22px] fill-deck-purple-icon" />
-              <span>Todos os projetos. Todas as áreas. Um só Deck!</span>
-            </div>
-
-            <div className="flex flex-col items-center py-[30px]">
-              <h1 className="text-center font-extrabold text-3xl text-deck-darkest lg:text-5xl">
-                EXPLORE PROJETOS ÚNICOS!
-              </h1>
-
-              <p className="px-0 pt-[18px] text-center text-base text-deck-secondary-text lg:px-[120px] lg:text-lg">
-                Conheça o repositório de trabalhos multidisciplinares do curso
-                de <b>Sistemas e Mídias Digitais</b>
-              </p>
-            </div>
-
-            <Button
-              variant="dark"
-              onClick={handleScrollToFeed}
-              className="h-[35px] w-[135px] transition-all duration-300 ease-in-out"
-            >
-              Explorar
-            </Button>
-          </div>
-        </div>
-      )}
+      {/* Some quando o usuário loga. */}
+      {showWelcome && <WelcomeBanner onExplore={handleScrollToFeed} />}
 
       {/* Feed */}
       <div
@@ -212,12 +200,12 @@ export default function Home() {
 
                 const activeColor = isSMDOverride
                   ? cn(
-                      'bg-deck-purple text-deck-bg border-deck-purple hover:bg-deck-purple',
+                      'bg-deck-bg text-deck-bg border-deck-purple hover:bg-deck-bg',
                     )
                   : cn(
-                      `${config.bgDarkColor} text-deck-bg`,
+                      'bg-deck-bg text-deck-bg',
                       `border-[${config.color}]`,
-                      `hover:${config.bgDarkColor}`,
+                      'hover:bg-deck-bg',
                     )
 
                 return (
@@ -225,13 +213,18 @@ export default function Home() {
                     onClick={() => toggleTrail(option.name)}
                     key={option.id}
                     value={option.name}
+                    style={{ '--trail-fill': color } as CSSProperties}
                     variant={isSelected ? 'added' : 'default'}
                     className={cn(
-                      'h-9 shrink-0 gap-2 rounded-full px-3.5 py-0 font-medium text-[13px] md:h-10 md:text-sm',
+                      'trail-chip h-9 shrink-0 cursor-pointer gap-2 rounded-full px-3.5 py-0 font-medium text-[13px] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] md:h-10 md:text-sm',
                       isSelected ? activeColor : baseColor,
                     )}
                   >
-                    <Icon
+                    <AnimatedTrailIcon
+                      icon={Icon}
+                      motion={
+                        isSMDOverride ? 'star' : getTrailIconMotion(option.name)
+                      }
                       className="h-4 w-4 md:h-[18px] md:w-[18px]"
                       innerColor={isSelected ? '#fff' : color}
                       foregroundColor="transparent"
@@ -246,19 +239,10 @@ export default function Home() {
           <Popover>
             <PopoverTrigger asChild>
               <FilterButton
-                className={cn(
-                  'h-9 w-auto shrink-0 justify-center self-start rounded-full border border-deck-darkest px-3.5 py-0 font-medium text-[13px] md:h-10 md:text-sm',
-                  filterParams &&
-                    'bg-deck-darkest text-deck-bg-button hover:bg-deck-dark',
-                )}
+                className="h-9 w-auto shrink-0 cursor-pointer justify-center self-start rounded-[6px] border border-deck-darkest fill-chip px-3.5 py-0 font-medium text-[13px] text-deck-darkest duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-[filled=true]:border-slate-600 data-[state=open]:border-slate-600 data-[filled=true]:text-slate-50 data-[state=open]:text-slate-50 md:h-10 md:text-sm"
+                data-filled={Boolean(filterParams)}
               >
-                <ListFilter
-                  size={16}
-                  className={cn(
-                    'md:h-[18px] md:w-[18px]',
-                    filterParams ? 'text-deck-bg-button' : 'text-deck-darkest',
-                  )}
-                />
+                <ListFilter size={16} className="md:h-[18px] md:w-[18px]" />
                 Filtros
               </FilterButton>
             </PopoverTrigger>
@@ -279,6 +263,8 @@ export default function Home() {
               ))
             : projectsToDisplay.map(post => (
                 <Link
+                  data-card-expand
+                  ref={revealOnScroll}
                   key={post.id}
                   href={`/projects/${post.id}`}
                   className="w-full max-w-[332px]"
@@ -317,6 +303,8 @@ export default function Home() {
                 ))
               : postsLeftColumn.map(post => (
                   <Link
+                    data-card-expand
+                    ref={revealOnScroll}
                     key={post.id}
                     href={`/projects/${post.id}`}
                     className="w-full max-w-[332px]"
@@ -359,6 +347,8 @@ export default function Home() {
                 ))
               : postsMidColumn.map(post => (
                   <Link
+                    data-card-expand
+                    ref={revealOnScroll}
                     key={post.id}
                     href={`/projects/${post.id}`}
                     className="w-full max-w-[332px]"
@@ -388,6 +378,8 @@ export default function Home() {
                 ))
               : postsRightColumn.map(post => (
                   <Link
+                    data-card-expand
+                    ref={revealOnScroll}
                     key={post.id}
                     href={`/projects/${post.id}`}
                     className="w-full max-w-[332px]"

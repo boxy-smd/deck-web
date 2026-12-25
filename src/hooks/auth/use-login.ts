@@ -9,10 +9,10 @@ import { z } from 'zod'
 const loginFormSchema = z.object({
   email: z
     .string()
-    .email('E-mail inválido')
-    .regex(/@alu.ufc.br$/, 'E-mail deve ser institucional')
-    .min(1, 'E-mail é obrigatório'),
-  password: z.string().min(6, 'A senha precisa ter pelo menos 6 caracteres'),
+    .trim()
+    .min(1, 'Insira seu e-mail institucional')
+    .regex(/^[^\s@]+@alu\.ufc\.br$/, 'Insira um e-mail institucional'),
+  password: z.string().min(6, 'Pelo menos 6 caracteres'),
 })
 
 type LoginFormSchema = z.infer<typeof loginFormSchema>
@@ -34,6 +34,7 @@ export function useLogin() {
 
   const loginMutation = useMutation({
     mutationFn: handleLogin,
+    onMutate: () => setIsLoginFailed(false),
   })
 
   async function handleLogin({ email, password }: LoginFormSchema) {

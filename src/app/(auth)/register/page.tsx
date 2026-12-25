@@ -17,6 +17,7 @@ export default function Register() {
   const {
     currentStep,
     registerMutation,
+    registerErrorMessage,
     methods,
     goToNextStep,
     goToPreviousStep,
@@ -50,11 +51,15 @@ export default function Register() {
           )}
 
           {currentStep === 3 && (
-            <MoreYouRegisterStep isSubmitting={registerMutation.isPending} />
+            <MoreYouRegisterStep
+              isSubmitting={registerMutation.isPending}
+              submitError={registerErrorMessage}
+            />
           )}
 
           {currentStep > 1 && (
             <Button
+              type="button"
               onClick={goToPreviousStep}
               className="absolute top-5 left-5 rounded-full text-slate-700 hover:bg-slate-200"
               variant="transparent"
