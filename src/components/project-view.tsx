@@ -1,10 +1,19 @@
 'use client'
 
-import { Ellipsis, Flag, SendHorizontal, Trash, User2 } from 'lucide-react'
+import {
+  Download,
+  Ellipsis,
+  Flag,
+  SendHorizontal,
+  Trash,
+  User2,
+} from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+
+import { exportProject } from '@/components/project-options-menu'
+import { RichTextContent } from '@/components/rich-text-content'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,12 +24,10 @@ import {
 } from '@/components/ui/popover'
 import { useAuthenticatedStudent } from '@/contexts/hooks/use-authenticated-student'
 import {
-  getProjectsControllerFetchPostsQueryKey,
   getProjectsControllerGetProjectQueryKey,
   useCommentsControllerCommentOnProject,
   useCommentsControllerDeleteComment,
   useCommentsControllerReportComment,
-  useProjectsControllerDeleteProject,
   useProjectsControllerGetProject,
 } from '@/http/api'
 import { queryClient } from '@/lib/tanstack-query/client'
@@ -35,8 +42,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from './ui/dialog'
-import { Input } from './ui/input'
 import { InlineErrorNotice } from './ui/inline-error-notice'
+import { Input } from './ui/input'
+import { RadioGroup, RadioGroupItem } from './ui/radio-group'
 import { Skeleton } from './ui/skeleton'
 
 type CachedProject = {
@@ -53,16 +61,51 @@ type CachedProject = {
   }>
 }
 
+const REPORT_REASONS = [
+  {
+    value: 'spam',
+    label: 'Spam ou propaganda',
+    description: 'Links suspeitos, divulgação não solicitada, mensagens repetidas.',
+  },
+  {
+    value: 'harassment',
+    label: 'Assédio ou bullying',
+    description: 'Ataques pessoais, intimidação, perseguição a alguém.',
+  },
+  {
+    value: 'hate-speech',
+    label: 'Discurso de ódio',
+    description:
+      'Ofensas por raça, etnia, religião, gênero, orientação sexual, deficiência etc.',
+  },
+  {
+    value: 'violence',
+    label: 'Violência ou ameaça',
+    description: 'Ameaças, incitação à violência, apologia a crimes.',
+  },
+  {
+    value: 'scam',
+    label: 'Golpe ou fraude',
+    description: 'Phishing, pedidos de dinheiro, falsas promoções.',
+  },
+  {
+    value: 'personal-data',
+    label: 'Exposição de dados pessoais',
+    description:
+      'Divulgação de endereço, telefone, documentos ou fotos sem consentimento.',
+  },
+  { value: 'other', label: 'Outro', description: null },
+] as const
+
+type ReportReason = (typeof REPORT_REASONS)[number]['value']
+
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: This component is complex by nature
 export function ProjectView({ id }: { id: string }) {
-  const router = useRouter()
-
   const { student } = useAuthenticatedStudent()
 
   const [commentText, setCommentText] = useState('')
-  const [reportText, setReportText] = useState('')
-  const [isDeleteProjectDialogOpen, setIsDeleteProjectDialogOpen] =
-    useState(false)
+  const [reportReason, setReportReason] = useState<ReportReason | ''>('')
+  const [reportDetails, setReportDetails] = useState('')
   const [openDeleteCommentId, setOpenDeleteCommentId] = useState<string | null>(
     null,
   )
@@ -103,43 +146,6 @@ export function ProjectView({ id }: { id: string }) {
             return [config.bgColor, config.textColor]
           })()
       : [cn('bg-deck-bg'), cn('text-deck-secondary-text')]
-
-  const deleteProjectMutation = useProjectsControllerDeleteProject({
-    mutation: {
-      networkMode: 'online',
-      retry: 0,
-      onMutate: () => {
-        setActionError(null)
-      },
-      onSuccess: () => {
-        queryClient.invalidateQueries({
-          queryKey: projectQueryKey,
-        })
-      },
-      onError: () => {
-        setActionError(
-          getNetworkErrorMessage('Não foi possível excluir o projeto.'),
-        )
-      },
-    },
-  })
-
-  const handleDeleteProject = () => {
-    deleteProjectMutation.mutate(
-      { projectId: id },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({
-            queryKey: getProjectsControllerFetchPostsQueryKey(),
-          })
-          queryClient.invalidateQueries({
-            queryKey: ['/posts/search'],
-          })
-          router.push('/')
-        },
-      },
-    )
-  }
 
   const postCommentMutation = useCommentsControllerCommentOnProject({
     mutation: {
@@ -231,16 +237,38 @@ export function ProjectView({ id }: { id: string }) {
     },
   })
 
+  const selectedReportReason = REPORT_REASONS.find(
+    reason => reason.value === reportReason,
+  )
+  const isReportValid =
+    !!selectedReportReason &&
+    (selectedReportReason.value !== 'other' || !!reportDetails.trim())
+
+  function resetReport() {
+    setOpenReportCommentId(null)
+    setReportReason('')
+    setReportDetails('')
+  }
+
   function handleReportComment(commentId: string) {
+    if (!(selectedReportReason && isReportValid)) {
+      return
+    }
+
+    // A API guarda a denúncia como texto livre: o motivo vai no começo.
+    const content =
+      selectedReportReason.value === 'other'
+        ? `Outro: ${reportDetails.trim()}`
+        : selectedReportReason.label
+
     reportCommentMutation.mutate({
       commentId,
       data: {
-        content: reportText,
+        content,
         projectId: id,
       },
     })
-    setOpenReportCommentId(null)
-    setReportText('')
+    resetReport()
   }
 
   const deleteCommentMutation = useCommentsControllerDeleteComment({
@@ -327,53 +355,14 @@ export function ProjectView({ id }: { id: string }) {
               </div>
             </Link>
 
-            <div>
-              {student.data?.username === project.author.username && (
-                <Dialog open={isDeleteProjectDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button
-                      type="button"
-                      onClick={() => setIsDeleteProjectDialogOpen(true)}
-                      size="sm"
-                    >
-                      <span className="text-slate-900">Excluir Projeto</span>
-                    </Button>
-                  </DialogTrigger>
-
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Excluir Projeto</DialogTitle>
-                      <DialogDescription>
-                        Tem certeza de que deseja excluir permanentemente esse
-                        projeto?
-                      </DialogDescription>
-                    </DialogHeader>
-
-                    <DialogFooter>
-                      <Button
-                        onClick={() => setIsDeleteProjectDialogOpen(false)}
-                        type="button"
-                        size="sm"
-                      >
-                        Cancelar
-                      </Button>
-
-                      <Button
-                        onClick={handleDeleteProject}
-                        disabled={deleteProjectMutation.isPending}
-                        variant="dark"
-                        size="sm"
-                        type="button"
-                      >
-                        {deleteProjectMutation.isPending
-                          ? 'Excluindo...'
-                          : 'Excluir'}
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              )}
-            </div>
+            <Button
+              type="button"
+              onClick={exportProject}
+              className="gap-2.5 text-deck-darkest tracking-[0.01em] print:hidden"
+            >
+              <Download className="size-5" />
+              Exportar
+            </Button>
           </header>
         )
       )}
@@ -383,15 +372,20 @@ export function ProjectView({ id }: { id: string }) {
           {isLoading || !project ? (
             <Skeleton className="mt-6 h-[200px] w-full lg:h-[300px]" />
           ) : (
-            <div className="h-[200px] w-full bg-slate-600 lg:h-[300px]">
-              <Image
-                src={project?.bannerUrl || ''}
-                alt="Banner img"
-                className="h-full w-full object-cover"
-                width={860}
-                height={300}
-                unoptimized
-              />
+            <div
+              data-project-banner
+              className="h-[200px] w-full bg-slate-600 lg:h-[300px]"
+            >
+              {project?.bannerUrl ? (
+                <Image
+                  src={project.bannerUrl}
+                  alt="Banner img"
+                  className="h-full w-full object-cover"
+                  width={860}
+                  height={300}
+                  unoptimized
+                />
+              ) : null}
             </div>
           )}
 
@@ -480,17 +474,16 @@ export function ProjectView({ id }: { id: string }) {
           ) : (
             project.content && (
               <div className="w-full py-8 md:py-11">
-                <div
-                  className="rich-text-content rich-text-content--post w-full max-w-none pt-6 text-deck-secondary-text leading-5"
-                  // biome-ignore lint/security/noDangerouslySetInnerHtml: Isso é seguro
-                  dangerouslySetInnerHTML={{ __html: project?.content }}
+                <RichTextContent
+                  html={project.content}
+                  className="rich-text-content--post w-full max-w-none pt-6 text-deck-secondary-text leading-5"
                 />
               </div>
             )
           )}
 
           {student.data && project?.allowComments && (
-            <div className="mt-14 w-full rounded-xl bg-slate-100 p-4 lg:p-6">
+            <div className="mt-14 w-full rounded-xl bg-slate-100 p-4 lg:p-6 print:hidden">
               <div className="sr-only" aria-live="polite">
                 {postCommentMutation.isPending
                   ? 'Enviando comentário...'
@@ -591,9 +584,10 @@ export function ProjectView({ id }: { id: string }) {
                           <Dialog
                             open={openReportCommentId === comment.id}
                             onOpenChange={open => {
-                              setOpenReportCommentId(open ? comment.id : null)
-                              if (!open) {
-                                setReportText('')
+                              if (open) {
+                                setOpenReportCommentId(comment.id)
+                              } else {
+                                resetReport()
                               }
                             }}
                           >
@@ -607,30 +601,76 @@ export function ProjectView({ id }: { id: string }) {
                               </Button>
                             </DialogTrigger>
 
-                            <DialogContent>
-                              <DialogHeader>
-                                <DialogTitle>Denunciar Comentário</DialogTitle>
-                                <DialogDescription>
-                                  Tem certeza de que deseja denunciar esse
-                                  comentário?
+                            <DialogContent className="max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-[513px] gap-5 overflow-y-auto rounded-md border-deck-border bg-deck-bg p-6">
+                              <DialogHeader className="text-left">
+                                <DialogTitle className="font-semibold text-deck-darkest text-lg leading-7 tracking-[0.01em]">
+                                  Denunciar comentário
+                                </DialogTitle>
+                                <DialogDescription className="sr-only">
+                                  Escolha o motivo da denúncia.
                                 </DialogDescription>
                               </DialogHeader>
 
-                              <Input
-                                type="text"
-                                placeholder="Escreva sua denúncia"
-                                value={reportText}
-                                onChange={e => setReportText(e.target.value)}
-                              />
+                              <RadioGroup
+                                value={reportReason}
+                                onValueChange={value =>
+                                  setReportReason(value as ReportReason)
+                                }
+                                className="gap-5"
+                                aria-label="Motivo da denúncia"
+                              >
+                                {REPORT_REASONS.map(reason => {
+                                  const itemId = `report-${comment.id}-${reason.value}`
 
-                              <DialogFooter>
+                                  return (
+                                    <div
+                                      key={reason.value}
+                                      className="flex items-start gap-2"
+                                    >
+                                      <RadioGroupItem
+                                        id={itemId}
+                                        value={reason.value}
+                                        className="mt-px size-5 shrink-0 border-deck-darkest aria-checked:border-[5px] aria-checked:border-deck-darkest aria-checked:bg-deck-bg aria-checked:text-deck-bg"
+                                      />
+
+                                      <div className="flex min-w-0 flex-1 flex-col gap-1 tracking-[0.0025em]">
+                                        <label
+                                          htmlFor={itemId}
+                                          className="cursor-pointer font-medium text-base text-deck-darkest"
+                                        >
+                                          {reason.label}
+                                        </label>
+
+                                        {reason.description && (
+                                          <p className="text-deck-dark text-xs">
+                                            {reason.description}
+                                          </p>
+                                        )}
+
+                                        {reason.value === 'other' &&
+                                          reportReason === 'other' && (
+                                            <Input
+                                              type="text"
+                                              autoFocus
+                                              placeholder="Escreva sua denúncia"
+                                              aria-label="Descreva a denúncia"
+                                              value={reportDetails}
+                                              onChange={e =>
+                                                setReportDetails(e.target.value)
+                                              }
+                                            />
+                                          )}
+                                      </div>
+                                    </div>
+                                  )
+                                })}
+                              </RadioGroup>
+
+                              <DialogFooter className="flex-row justify-end gap-2">
                                 <Button
-                                  onClick={() => {
-                                    setOpenReportCommentId(null)
-                                    setReportText('')
-                                  }}
+                                  onClick={resetReport}
                                   type="button"
-                                  size="sm"
+                                  className="text-deck-darkest tracking-[0.01em]"
                                 >
                                   Cancelar
                                 </Button>
@@ -640,16 +680,16 @@ export function ProjectView({ id }: { id: string }) {
                                     handleReportComment(comment.id)
                                   }
                                   disabled={
-                                    !reportText.trim() ||
+                                    !isReportValid ||
                                     reportCommentMutation.isPending
                                   }
                                   variant="dark"
-                                  size="sm"
                                   type="button"
+                                  className="tracking-[0.01em]"
                                 >
                                   {reportCommentMutation.isPending
                                     ? 'Enviando...'
-                                    : 'Denunciar'}
+                                    : 'Enviar'}
                                 </Button>
                               </DialogFooter>
                             </DialogContent>

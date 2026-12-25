@@ -11,58 +11,57 @@ import {
   useUsersControllerUploadProfileImage,
 } from '@/http/api'
 
-const nameRegex = /^[a-zA-Z\s]+$/
-
-const registerFormSchema = z
-  .object({
-    email: z
-      .email('E-mail inválido')
-      .regex(/@alu.ufc.br$/, 'E-mail inválido')
-      .min(1, 'E-mail é obrigatório'),
-    password: z.string().min(6, 'É necessário pelo menos 6 caracteres'),
-    confirmPassword: z.string(),
-    profileImage: z.instanceof(File).optional(),
-    firstName: z
-      .string()
-      .min(1, 'O nome é obrigatório')
-      .regex(nameRegex, 'O nome deve conter apenas letras'),
-    lastName: z
-      .string()
-      .min(1, 'O sobrenome é obrigatório')
-      .regex(nameRegex, 'O sobrenome deve conter apenas letras'),
-    username: z
-      .string()
-      .min(3, 'Username deve ter pelo menos 3 caracteres')
-      .regex(
-        /^[a-zA-Z0-9_-]+$/,
-        'O User Único deve conter apenas letras, números, hífens ou underscores',
-      ),
-    semester: z.coerce.number().int().min(1, 'Semestre é obrigatório'),
-    trails: z
-      .array(z.string())
-      .min(1, 'Pelo menos uma trilha de interesse deve ser selecionada'),
-    about: z
-      .string()
-      .max(200, 'Máximo de 200 caracteres')
-      .min(1, 'Sobre é obrigatório'),
-  })
-  .refine(data => data.password === data.confirmPassword, {
-    message: 'As senhas não coincidem',
-    path: ['confirmPassword'],
-  })
-  .refine(
-    data => nameRegex.test(data.firstName) && nameRegex.test(data.lastName),
-    {
-      message: 'O nome e sobrenome devem conter apenas letras',
-      path: ['lastName'],
-    },
-  )
-  .refine(data => data.semester && data.trails.length > 0 && data.about, {
-    message: 'Preencha todos os campos',
-    path: ['about'],
-  })
+const registerFormSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Insira seu e-mail institucional')
+    .regex(/^[^\s@]+@alu\.ufc\.br$/, 'Insira um e-mail institucional'),
+  password: z.string().min(6, 'Pelo menos 6 caracteres'),
+  confirmPassword: z.string().min(1, 'Confirme sua senha'),
+  profileImage: z.instanceof(File).optional(),
+  firstName: z
+    .string()
+    .trim()
+    .min(1, 'Insira seu nome')
+    .refine(value => !/\s/.test(value), 'Insira apenas o primeiro nome')
+    .regex(/^[\p{L}'-]+$/u, 'O nome deve conter apenas letras'),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, 'Insira seu sobrenome')
+    .regex(/^[\p{L}' -]+$/u, 'O sobrenome deve conter apenas letras'),
+  username: z
+    .string()
+    .min(3, 'O username deve ter pelo menos 3 caracteres')
+    .max(20, 'O username deve ter no máximo 20 caracteres')
+    .regex(
+      /^[a-zA-Z0-9._-]+$/,
+      'Use apenas letras, números, pontos, hífens ou underscores',
+    ),
+  semester: z.coerce.number().int().min(1, 'Selecione o seu semestre'),
+  trails: z
+    .array(z.string())
+    .min(1, 'Selecione pelo menos uma trilha de interesse'),
+  about: z.string().max(200, 'Máximo de 200 caracteres').optional(),
+})
 
 export type RegisterFormSchema = z.infer<typeof registerFormSchema>
+
+export const PASSWORD_MISMATCH_MESSAGE = 'As senhas precisam ser iguais.'
+
+// A API responde { message: string | string[] }; o interceptor do axios rejeita
+// com esse corpo (objeto simples). Falhas de rede chegam como Error.
+function getRegisterErrorMessage(error: unknown) {
+  if (error instanceof Error) {
+    return 'Não foi possível conectar ao servidor. Tente novamente.'
+  }
+
+  const message = (error as { message?: string | string[] } | null)?.message
+  const text = Array.isArray(message) ? message.join(' ') : message
+
+  return text || 'Não foi possível criar a conta. Tente novamente.'
+}
 
 export function useRegister() {
   const router = useRouter()
@@ -74,66 +73,79 @@ export function useRegister() {
   })
 
   const [currentStep, setCurrentStep] = useState(1)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   function goToNextStep() {
     setCurrentStep(prevStep => prevStep + 1)
   }
 
   function goToPreviousStep() {
+    setSubmitError(null)
     setCurrentStep(prevStep => (prevStep > 1 ? prevStep - 1 : prevStep))
   }
 
   const { mutateAsync: registerStudent } = useUsersControllerRegister()
   const { mutateAsync: uploadImage } = useUsersControllerUploadProfileImage()
 
-  // Wrapper mutation for the form state
   const registerMutation = useMutation({
     mutationFn: handleRegister,
+    onMutate: () => setSubmitError(null),
+    onError: error => {
+      const message = getRegisterErrorMessage(error)
+
+      // Conflitos de cadastro voltam para o passo do campo, como no protótipo.
+      if (/e-mail/i.test(message) && /uso|cadastrad/i.test(message)) {
+        setCurrentStep(1)
+        methods.setError('email', {
+          type: 'server',
+          message: 'Esse e-mail já está cadastrado.',
+        })
+        return
+      }
+
+      if (/usu[aá]rio/i.test(message) && /uso/i.test(message)) {
+        setCurrentStep(2)
+        methods.setError('username', {
+          type: 'server',
+          message: 'Esse username já está em uso.',
+        })
+        return
+      }
+
+      setSubmitError(message)
+    },
   })
 
   async function handleRegister(data: RegisterFormSchema) {
-    try {
-      // 1. Register student
-      await registerStudent({
-        data: {
-          name: `${data.firstName} ${data.lastName}`,
+    // 1. Register student (failures surface through registerMutation)
+    await registerStudent({
+      data: {
+        name: `${data.firstName} ${data.lastName}`,
+        username: data.username,
+        email: data.email,
+        password: data.password,
+        semester: data.semester,
+        trailsIds: data.trails,
+        about: data.about?.trim() || undefined,
+      },
+    })
+
+    // 2. Upload Profile Image if exists
+    if (data.profileImage) {
+      try {
+        await uploadImage({
           username: data.username,
-          email: data.email,
-          password: data.password,
-          semester: data.semester,
-          trailsIds: data.trails,
-          about: data.about,
-          // profileUrl is optional and not in the form explicitly as a string, usually generated after upload
-        },
-      })
-
-      // 2. Upload Profile Image if exists
-      if (data.profileImage) {
-        try {
-          // data.profileImage is a File object (instanceof File)
-          await uploadImage({
-            username: data.username,
-            data: {
-              file: data.profileImage,
-            },
-          })
-        } catch (error) {
-          // If upload fails, we likely still want to proceed or warn?
-          // Legacy code just logged it and returned. We'll do same but allow redirect.
-          console.error('Failed to upload profile image:', error)
-          // Don't return here, proceed to login
-        }
+          data: {
+            file: data.profileImage,
+          },
+        })
+      } catch (error) {
+        // A conta já foi criada; a foto pode ser enviada depois no perfil.
+        console.error('Failed to upload profile image:', error)
       }
-
-      router.push('/login')
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Erro desconhecido'
-
-      console.error(errorMessage)
-      // Throwing here so registerMutation.isError becomes true if main registration fails
-      throw error
     }
+
+    router.push('/login')
   }
 
   return {
@@ -142,5 +154,6 @@ export function useRegister() {
     goToNextStep,
     goToPreviousStep,
     registerMutation,
+    registerErrorMessage: submitError,
   }
 }

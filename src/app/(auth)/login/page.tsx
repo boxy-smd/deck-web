@@ -1,13 +1,13 @@
 'use client'
 
-import { Label } from '@radix-ui/react-label'
-import { ChevronLeft, CircleAlert } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import authWidget from '@/assets/widgets/authWidgets/authWidget.svg'
 import loginWidget from '@/assets/widgets/authWidgets/loginWidget.svg'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { FieldError, FieldHint, FieldLabel } from '@/components/ui/form-field'
+import { Input, PasswordInput } from '@/components/ui/input'
 import { useLogin } from '@/hooks/auth/use-login'
 
 export default function Login() {
@@ -27,7 +27,7 @@ export default function Login() {
         <Image src={authWidget} width={240} height={570} alt="login widget" />
       </div>
 
-      <div className="flex min-h-[610px] w-full max-w-[420px] flex-col rounded-md border px-6 py-7 lg:px-8 lg:py-9">
+      <div className="flex min-h-[610px] w-full max-w-[420px] flex-col rounded-md border border-deck-border bg-deck-bg px-6 pt-7 pb-7 lg:px-8 lg:pt-9 lg:pb-8">
         <form
           onSubmit={handleSubmit(data => loginMutation.mutate(data))}
           className="flex grow flex-col justify-between"
@@ -43,48 +43,66 @@ export default function Login() {
               </p>
             </div>
 
-            <div className="flex w-full flex-col items-center gap-5 pt-8">
-              <div className="w-full">
-                <Label className="text-slate-900 text-sm leading-none">
-                  E-mail Institucional
-                </Label>
+            <div className="flex w-full flex-col gap-6 pt-10">
+              <div className="flex w-full flex-col gap-3">
+                <FieldLabel htmlFor="email">E-mail Institucional *</FieldLabel>
 
-                <Input
-                  className="mt-2"
-                  variant={errors.email ? 'error' : 'default'}
-                  type="text"
-                  placeholder="Insira seu e-mail"
-                  {...register('email')}
-                  onBlur={() => trigger('email')}
-                />
+                <div className="flex flex-col gap-2">
+                  <Input
+                    id="email"
+                    variant={
+                      errors.email || isLoginFailed ? 'error' : 'default'
+                    }
+                    type="email"
+                    autoComplete="email"
+                    placeholder="Insira seu e-mail"
+                    aria-invalid={!!errors.email || isLoginFailed}
+                    {...register('email', {
+                      onBlur: () => trigger('email'),
+                    })}
+                  />
+
+                  {/* A API não informa se o e-mail existe (evita expor quem
+                      tem conta), então a falha de login é uma mensagem só. */}
+                  <FieldError>
+                    {errors.email?.message ||
+                      (isLoginFailed && 'E-mail ou senha incorretos.')}
+                  </FieldError>
+                </div>
               </div>
 
-              <div className="w-full">
-                <Label className="text-deck-secondary-text text-sm leading-none">
-                  Senha
-                </Label>
+              <div className="flex w-full flex-col gap-3">
+                <FieldLabel htmlFor="password">Senha *</FieldLabel>
 
-                <Input
-                  className="mt-2"
-                  variant={errors.password ? 'error' : 'default'}
-                  type="password"
-                  placeholder="Insira sua senha"
-                  {...register('password')}
-                  onBlur={() => trigger('password')}
-                />
+                <div className="flex flex-col gap-2">
+                  <PasswordInput
+                    id="password"
+                    variant={errors.password ? 'error' : 'default'}
+                    autoComplete="current-password"
+                    placeholder="Insira sua senha"
+                    aria-invalid={!!errors.password}
+                    {...register('password', {
+                      onBlur: () => trigger('password'),
+                    })}
+                  />
 
-                <p className="pt-3 font-medium text-deck-secondary-text text-xs">
-                  Pelo menos 6 caracteres
-                </p>
+                  <div className="flex items-start justify-between gap-3">
+                    {errors.password ? (
+                      <FieldError>{errors.password.message}</FieldError>
+                    ) : (
+                      <FieldHint>Pelo menos 6 caracteres</FieldHint>
+                    )}
+
+                    <Link
+                      href="/forgot-password"
+                      className="shrink-0 rounded-sm font-medium text-deck-darkest text-xs leading-normal underline-offset-2 hover:underline focus-visible:underline"
+                    >
+                      Esqueci a minha senha
+                    </Link>
+                  </div>
+                </div>
               </div>
             </div>
-
-            {isLoginFailed && (
-              <div className="flex items-center gap-3 pt-6">
-                <CircleAlert className="h-4 w-4 text-red-800" />
-                <p className="text-red-800 text-sm">Credenciais inválidas</p>
-              </div>
-            )}
           </div>
 
           <div>
@@ -92,12 +110,13 @@ export default function Login() {
               className="w-full"
               variant="dark"
               type="submit"
+              size="lg"
               disabled={!isValid || loginMutation.isPending}
             >
               Login
             </Button>
 
-            <Button type="button" asChild className="mt-4 w-full">
+            <Button type="button" asChild size="lg" className="mt-4 w-full">
               <Link href="/register">Criar uma Conta</Link>
             </Button>
 

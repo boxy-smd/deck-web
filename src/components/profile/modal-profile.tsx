@@ -7,6 +7,7 @@ import { useTagsDependencies } from '@/contexts/hooks/use-tags-dependencies'
 import type { Profile } from '@/entities/profile'
 import { getTrailConfig } from '@/lib/trails-config'
 import { cn } from '@/lib/utils'
+import { CharacterCount } from '../ui/form-field'
 import { Label } from '../ui/label'
 import {
   Select,
@@ -17,6 +18,8 @@ import {
 } from '../ui/select'
 import { Textarea } from '../ui/textarea'
 import type { EditProfileModalSchema } from './profile-card'
+
+const ABOUT_MAX_LENGTH = 200
 
 type EditProfileModalProps = Pick<Profile, 'semester' | 'profileUrl'>
 
@@ -243,8 +246,13 @@ export function EditProfileModal({
               <Textarea
                 placeholder="Fale um pouco sobre você."
                 className="mt-2 h-25 w-full resize-none border-2 text-base placeholder-slate-700 focus:border-none focus:outline-hidden focus:ring-0 focus:ring-slate-500"
-                maxLength={200}
+                maxLength={ABOUT_MAX_LENGTH}
                 {...register('about')}
+              />
+              <CharacterCount
+                value={watch('about')}
+                max={ABOUT_MAX_LENGTH}
+                className="block pt-2 text-right"
               />
               {errors.about && (
                 <div className="flex items-center gap-2 pt-3">

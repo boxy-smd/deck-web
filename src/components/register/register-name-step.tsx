@@ -1,10 +1,11 @@
-import { CircleAlert, Pencil, User2 } from 'lucide-react'
-import Image from 'next/image'
-import { type ChangeEvent, useState } from 'react'
+import { Pencil } from 'lucide-react'
+import { type ChangeEvent, useEffect, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
+
+import { ImageCropDialog } from '@/components/image-crop-dialog'
 import { Button } from '@/components/ui/button'
+import { FieldError, FieldLabel } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import type { RegisterFormSchema } from '@/hooks/auth/use-register'
 
 interface RegisterNameProps {
@@ -15,144 +16,181 @@ export function RegisterNameStep({ onGoToNextStep }: RegisterNameProps) {
   const {
     register,
     setValue,
+    getValues,
+    trigger,
     formState: { errors },
     watch,
   } = useFormContext<RegisterFormSchema>()
 
-  const [image, setImage] = useState<File>()
+  // Começa com a foto já escolhida, caso o usuário tenha voltado a este passo.
+  const [image, setImage] = useState<File | undefined>(() =>
+    getValues('profileImage'),
+  )
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null)
+  const [cropFile, setCropFile] = useState<File | null>(null)
 
-  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const files = event.target.files
-
-    if (files && files.length > 0) {
-      setValue('profileImage', files[0])
-      setImage(files[0])
+  useEffect(() => {
+    if (!image) {
+      setImagePreviewUrl(null)
+      return
     }
 
-    return
+    const objectUrl = URL.createObjectURL(image)
+    setImagePreviewUrl(objectUrl)
+
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [image])
+
+  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+
+    if (file) {
+      setCropFile(file)
+    }
   }
 
-  const watchAllFields = watch(['username', 'firstName', 'lastName'])
+  function applyProfileCrop(croppedFile: File) {
+    setValue('profileImage', croppedFile)
+    setImage(croppedFile)
+    setCropFile(null)
+  }
 
+  const [username, firstName, lastName] = watch([
+    'username',
+    'firstName',
+    'lastName',
+  ])
+
+  const hasStepErrors = Boolean(
+    errors.username || errors.firstName || errors.lastName,
+  )
   const isFormValid =
-    !Object.values(errors).some(Boolean) && watchAllFields.every(Boolean)
+    !hasStepErrors && Boolean(username && firstName && lastName)
 
-  function handleNextStep() {
-    onGoToNextStep()
+  async function handleNextStep() {
+    const isValid = await trigger(['username', 'firstName', 'lastName'])
+
+    if (isValid) {
+      onGoToNextStep()
+    }
   }
 
   return (
-    <div className="flex min-h-[610px] w-full max-w-[420px] flex-col rounded-md border px-6 py-7 lg:px-8 lg:py-9">
-      <div className="flex grow flex-col justify-between">
-        <div>
+    <div className="flex min-h-[610px] w-full max-w-[420px] flex-col rounded-md border border-deck-border bg-deck-bg px-6 pt-7 pb-7 lg:px-8 lg:pt-9 lg:pb-8">
+      <div className="flex grow flex-col justify-between gap-8">
+        <div className="flex flex-col gap-[30px]">
           <div className="flex justify-center">
-            {image ? (
-              <div className="flex size-24 justify-items-center rounded-full bg-slate-300">
-                <Image
-                  alt="Profile pic."
-                  src={URL.createObjectURL(image)}
-                  className="size-24 rounded-full"
-                  width={40}
-                  height={40}
+            <div className="relative size-[100px] rounded-full bg-deck-border">
+              {imagePreviewUrl && (
+                // biome-ignore lint/performance/noImgElement: prévia local (blob:), fora do otimizador do Next
+                <img
+                  alt="Prévia da foto de perfil"
+                  src={imagePreviewUrl}
+                  className="size-full rounded-full object-cover"
                 />
+              )}
 
-                <label
-                  htmlFor="profile-image"
-                  className="absolute m-16 flex size-[40px] cursor-pointer items-center justify-center rounded-full border-2 bg-deck-bg-button"
-                >
-                  <Pencil className="size-6 text-deck-darkest" />
-                </label>
-              </div>
-            ) : (
-              <div className="flex size-24 justify-items-center rounded-full bg-slate-300">
-                <User2 className="z-10 m-auto block size-14 text-slate-700" />
-
-                <label
-                  htmlFor="profile-image"
-                  className="absolute m-16 flex size-[40px] cursor-pointer items-center justify-center rounded-full border-2 bg-slate-200"
-                >
-                  <Pencil className="size-6 text-slate-700" />
-                </label>
-              </div>
-            )}
+              <label
+                htmlFor="profile-image"
+                className="absolute top-[60px] left-[60px] flex cursor-pointer items-center justify-center rounded-full bg-deck-bg-button p-2 text-deck-darkest hover:bg-deck-bg-hover"
+                aria-label={
+                  image ? 'Trocar foto de perfil' : 'Adicionar foto de perfil'
+                }
+              >
+                <Pencil className="size-6" />
+              </label>
+            </div>
 
             <input
               onChange={handleImageChange}
               type="file"
               id="profile-image"
-              className="invisible size-0"
+              accept="image/*"
+              className="sr-only"
             />
           </div>
 
-          <div className="flex w-full flex-col items-center gap-5 pt-8">
-            <div className="w-full">
-              <Label className="text-deck-secondary-text text-sm">
-                Username
-              </Label>
+          <div className="flex w-full flex-col gap-6">
+            <div className="flex w-full flex-col gap-3">
+              <FieldLabel htmlFor="username">Username *</FieldLabel>
 
-              <Input
-                className="mt-2"
-                variant={errors.username ? 'error' : 'default'}
-                type="text"
-                placeholder="Crie um username"
-                {...register('username')}
-              />
+              <div className="flex flex-col gap-2">
+                <Input
+                  id="username"
+                  variant={errors.username ? 'error' : 'default'}
+                  type="text"
+                  autoComplete="username"
+                  placeholder="Crie um username"
+                  aria-invalid={!!errors.username}
+                  {...register('username')}
+                />
 
-              {errors.username && (
-                <div className="flex items-center gap-2 pt-3">
-                  <CircleAlert className="size-4 text-red-800" />
-                  <p className="font-medium text-red-800 text-xs leading-none">
-                    {errors.username.message}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="w-full">
-              <Label className="text-deck-secondary-text text-sm">Nome</Label>
-
-              <Input
-                className="mt-2"
-                variant={errors.firstName ? 'error' : 'default'}
-                type="text"
-                placeholder="Insira seu nome"
-                {...register('firstName')}
-              />
-            </div>
-
-            <div className="w-full">
-              <Label className="text-deck-secondary-text text-sm">
-                Sobrenome
-              </Label>
-              <Input
-                className="mt-2"
-                variant={errors.lastName ? 'error' : 'default'}
-                type="text"
-                placeholder="Insira seu sobrenome"
-                {...register('lastName')}
-              />
-            </div>
-
-            {!errors.username && (errors.firstName || errors.lastName) && (
-              <div className="flex w-full items-center gap-2">
-                <CircleAlert className="size-4 text-red-800" />
-                <p className="font-medium text-red-800 text-xs leading-none">
-                  {errors.firstName?.message || errors.lastName?.message}
-                </p>
+                <FieldError>{errors.username?.message}</FieldError>
               </div>
-            )}
+            </div>
+
+            <div className="flex w-full flex-col gap-3">
+              <FieldLabel htmlFor="firstName">Nome *</FieldLabel>
+
+              <div className="flex flex-col gap-2">
+                <Input
+                  id="firstName"
+                  variant={errors.firstName ? 'error' : 'default'}
+                  type="text"
+                  autoComplete="given-name"
+                  placeholder="Insira seu nome"
+                  aria-invalid={!!errors.firstName}
+                  {...register('firstName')}
+                />
+
+                <FieldError>{errors.firstName?.message}</FieldError>
+              </div>
+            </div>
+
+            <div className="flex w-full flex-col gap-3">
+              <FieldLabel htmlFor="lastName">Sobrenome *</FieldLabel>
+
+              <div className="flex flex-col gap-2">
+                <Input
+                  id="lastName"
+                  variant={errors.lastName ? 'error' : 'default'}
+                  type="text"
+                  autoComplete="family-name"
+                  placeholder="Insira seu sobrenome"
+                  aria-invalid={!!errors.lastName}
+                  {...register('lastName')}
+                />
+
+                <FieldError>{errors.lastName?.message}</FieldError>
+              </div>
+            </div>
           </div>
         </div>
 
         <Button
+          type="button"
           onClick={handleNextStep}
           className="w-full"
           variant="dark"
+          size="lg"
           disabled={!isFormValid}
         >
           Avançar
         </Button>
       </div>
+
+      <ImageCropDialog
+        file={cropFile}
+        variant="avatar"
+        outputWidth={400}
+        outputHeight={400}
+        title="Recortar foto de perfil"
+        description="Arraste para reposicionar a foto e use o zoom para ajustar o recorte."
+        areaLabel="Área de recorte da foto de perfil. Arraste para mover e use as setas do teclado para ajuste fino."
+        onCancel={() => setCropFile(null)}
+        onApply={applyProfileCrop}
+      />
     </div>
   )
 }

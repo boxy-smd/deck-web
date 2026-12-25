@@ -9,8 +9,18 @@ import {
   parseAsString,
   useQueryState,
 } from 'nuqs'
-import { type ReactNode, Suspense, useEffect, useState } from 'react'
+import {
+  type CSSProperties,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useState,
+} from 'react'
 import searchWidget from '@/assets/widgets/searchWidget.svg'
+import {
+  AnimatedTrailIcon,
+  getTrailIconMotion,
+} from '@/components/animated-trail-icon'
 import { FilterButton } from '@/components/filter/filter-button'
 import { Filter } from '@/components/filter/filter-projects'
 import { ProjectCard } from '@/components/project-card'
@@ -33,6 +43,7 @@ import {
   mapProjectSummaryDtoToPost,
   mapUserSummaryDtoToStudent,
 } from '@/lib/mappers'
+import { revealOnScroll } from '@/lib/reveal-on-scroll'
 import { getMultiTrailConfig, getTrailConfig } from '@/lib/trails-config'
 import { cn } from '@/lib/utils'
 
@@ -68,24 +79,27 @@ function TrailToggleItem({
       )
 
   const activeColor = isSMDOverride
-    ? cn('bg-deck-purple text-deck-bg border-deck-purple hover:bg-deck-purple')
+    ? cn('bg-deck-bg text-deck-bg border-deck-purple hover:bg-deck-bg')
     : cn(
-        `${config.bgDarkColor} text-deck-bg`,
+        'bg-deck-bg text-deck-bg',
         `border-[${config.color}]`,
-        `hover:${config.bgDarkColor}`,
+        'hover:bg-deck-bg',
       )
 
   return (
     <ToggleGroupItem
       onClick={onToggle}
       value={option.name}
+      style={{ '--trail-fill': color } as CSSProperties}
       variant={isSelected ? 'added' : 'default'}
       className={cn(
-        'h-9 shrink-0 gap-2 rounded-full px-3.5 py-0 font-medium text-[13px] md:h-10 md:text-sm',
+        'trail-chip h-9 shrink-0 cursor-pointer gap-2 rounded-full px-3.5 py-0 font-medium text-[13px] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] md:h-10 md:text-sm',
         isSelected ? activeColor : baseColor,
       )}
     >
-      <Icon
+      <AnimatedTrailIcon
+        icon={Icon}
+        motion={isSMDOverride ? 'star' : getTrailIconMotion(option.name)}
         className="h-4 w-4 md:h-[18px] md:w-[18px]"
         innerColor={isSelected ? '#fff' : color}
         foregroundColor="transparent"
@@ -111,6 +125,8 @@ function ProjectColumn({ isLoading, projects, header }: ProjectColumnProps) {
           ))
         : projects.map(project => (
             <Link
+              data-card-expand
+              ref={revealOnScroll}
               key={project.id}
               href={`/projects/${project.id}`}
               className="w-full max-w-[332px]"
@@ -131,6 +147,12 @@ function ProjectColumn({ isLoading, projects, header }: ProjectColumnProps) {
           ))}
     </div>
   )
+}
+
+const PROJECT_SEARCH_PARAM: Record<string, string> = {
+  posts: 'title',
+  tags: 'tags',
+  professors: 'professorName',
 }
 
 function useSearchFilters() {
@@ -155,9 +177,13 @@ function useSearchFilters() {
     parseAsString.withDefault(''),
   )
 
+  // Cada opção do dropdown da busca vira um parâmetro da API de posts.
+  const queryParam = PROJECT_SEARCH_PARAM[searchType]
+  const isProjectSearch = Boolean(queryParam)
+
   const apiParams = new URLSearchParams()
-  if (searchQuery) {
-    apiParams.append('title', searchQuery)
+  if (searchQuery && queryParam) {
+    apiParams.append(queryParam, searchQuery)
   }
   if (semester) {
     apiParams.append('semester', semester.toString())
@@ -186,6 +212,7 @@ function useSearchFilters() {
   return {
     searchQuery,
     searchType,
+    isProjectSearch,
     selectedTrails,
     semester,
     publishedYear,
@@ -207,6 +234,7 @@ function SearchContent() {
   const {
     searchQuery,
     searchType,
+    isProjectSearch,
     selectedTrails,
     semester,
     publishedYear,
@@ -227,7 +255,7 @@ function SearchContent() {
     useProjectsControllerFetchPosts({
       query: {
         enabled:
-          searchType === 'posts' &&
+          isProjectSearch &&
           !searchQuery &&
           selectedTrails.length === 0 &&
           !semester &&
@@ -247,7 +275,7 @@ function SearchContent() {
         params: apiParams,
       },
       query: {
-        enabled: searchType === 'posts' && isFiltering,
+        enabled: isProjectSearch && isFiltering,
         queryKey: ['/posts/search', apiParams.toString()],
         placeholderData: previousData => previousData,
       },
@@ -373,13 +401,13 @@ function SearchContent() {
     <div
       className={cn(
         'grid w-full max-w-[1036px] grid-cols-1 gap-5 px-3 py-4 transition-opacity md:grid-cols-2 md:py-5 lg:grid-cols-3 lg:px-0',
-        searchType === 'posts' && isFetchingProjects && !showInitialProjectsSkeleton
+        isProjectSearch && isFetchingProjects && !showInitialProjectsSkeleton
           ? 'opacity-70'
           : 'opacity-100',
       )}
-      aria-busy={searchType === 'posts' ? isFetchingProjects : isFetchingStudents}
+      aria-busy={isProjectSearch ? isFetchingProjects : isFetchingStudents}
     >
-      {searchType === 'posts' && (
+      {isProjectSearch && (
         <>
           <div className="sticky top-[64px] z-20 col-span-full -mx-3 flex w-auto items-start justify-between gap-3 border-deck-border border-b bg-deck-bg/95 px-3 py-3 backdrop-blur md:static md:mx-0 md:w-full md:border-b-0 md:bg-transparent md:px-0 md:py-0 lg:gap-4">
             <div className="min-w-0 flex-1">
@@ -402,7 +430,10 @@ function SearchContent() {
 
             <Popover>
               <PopoverTrigger asChild>
-                <FilterButton className="h-9 w-auto shrink-0 justify-center self-start rounded-full px-3.5 py-0 font-medium text-[13px] lg:h-10 lg:text-sm">
+                <FilterButton
+                  className="h-9 w-auto shrink-0 cursor-pointer justify-center self-start rounded-[6px] border border-deck-darkest fill-chip px-3.5 py-0 font-medium text-[13px] text-deck-darkest duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-[filled=true]:border-slate-600 data-[state=open]:border-slate-600 data-[filled=true]:text-slate-50 data-[state=open]:text-slate-50 lg:h-10 lg:text-sm"
+                  data-filled={Boolean(semester || publishedYear || subjectId)}
+                >
                   <ListFilter size={16} className="lg:h-[18px] lg:w-[18px]" />
                   Filtros
                 </FilterButton>
@@ -414,7 +445,7 @@ function SearchContent() {
             </Popover>
           </div>
 
-          {searchType === 'posts' && !isLoadingProjects && !hasProjects && (
+          {isProjectSearch && !isLoadingProjects && !hasProjects && (
               <div className="col-span-full flex justify-center px-2 py-8">
                 <p className="text-center text-base text-slate-500 md:text-lg">
                   Nenhum projeto encontrado com os filtros aplicados.
@@ -498,7 +529,7 @@ function SearchContent() {
         </button>
       )}
 
-      {searchType === 'posts' && (
+      {isProjectSearch && (
         <div
           className="sr-only"
           aria-live="polite"

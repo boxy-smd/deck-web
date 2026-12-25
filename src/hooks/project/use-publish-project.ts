@@ -151,7 +151,15 @@ export function usePublishProject() {
 
   useEffect(() => {
     if (draftData) {
-      methods.reset(draftData as unknown as CreateProjectFormSchema)
+      // O rascunho vindo da API não contém o arquivo da capa (só a URL já
+      // enviada). Sem preservar o File selecionado localmente, o reset o
+      // apagaria e a capa nunca seria enviada ao publicar.
+      const pendingBanner = methods.getValues('banner')
+
+      methods.reset({
+        ...(draftData as unknown as CreateProjectFormSchema),
+        banner: pendingBanner,
+      })
     }
   }, [draftData, methods])
 

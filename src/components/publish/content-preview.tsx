@@ -1,3 +1,4 @@
+import { RichTextContent } from '@/components/rich-text-content'
 import { getMultiTrailConfig, getTrailConfig } from '@/lib/trails-config'
 import { cn } from '@/lib/utils'
 import { Badge } from '../ui/badge'
@@ -122,10 +123,9 @@ export function ContentPreview({
 
         {content && (
           <div className="w-full py-8 sm:py-10 lg:py-11">
-            <div
-              className="rich-text-content w-full max-w-none pt-4 text-deck-secondary-text leading-5 sm:pt-6"
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: Isso é seguro
-              dangerouslySetInnerHTML={{ __html: content }}
+            <RichTextContent
+              html={content}
+              className="w-full max-w-none pt-4 text-deck-secondary-text leading-5 sm:pt-6"
             />
           </div>
         )}
